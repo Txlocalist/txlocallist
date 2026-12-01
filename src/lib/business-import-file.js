@@ -227,7 +227,7 @@ function createRowReader(issues) {
   };
 }
 
-export async function parseBusinessSpreadsheet(file) {
+export async function parseBusinessSpreadsheet(file, rowReader = null) {
   if (!file || typeof file.arrayBuffer !== "function" || typeof file.name !== "string") {
     throw invalidFile("Choose an Excel (.xlsx) or CSV (.csv) file.");
   }
@@ -237,7 +237,7 @@ export async function parseBusinessSpreadsheet(file) {
   const buffer = Buffer.from(await file.arrayBuffer());
   if (buffer.length > MAX_IMPORT_FILE_BYTES) throw invalidFile("The file exceeds the 3 MiB upload limit.");
   if (!buffer.length) throw invalidFile("The file is empty. Add at least one business before uploading.");
-  const reader = createRowReader([]);
+  const reader = rowReader ?? createRowReader([]);
   if (extension === "csv") {
     let input;
     try {
@@ -250,7 +250,7 @@ export async function parseBusinessSpreadsheet(file) {
       parse(input, {
         bom: true,
         relax_column_count: true,
-        max_record_size: 8192,
+        max_record_size: reader.maxRecordSize ?? 8192,
         on_record(record) {
           row++;
           reader.read(record.map((value) => unescapeCsvText(value.trim())), row);

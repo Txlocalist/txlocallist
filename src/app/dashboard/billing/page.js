@@ -1,9 +1,9 @@
+import MembershipCheckoutForm from "./MembershipCheckoutForm";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import {
   createBillingPortalSessionAction,
-  createCheckoutSessionAction,
 } from "@/app/actions/billing";
 import { getCurrentSession } from "@/lib/auth/session";
 import { getAccountAccess } from "@/lib/account-access";
@@ -46,6 +46,7 @@ function getNotice(params) {
   }
 
   const errorMessages = {
+    offer_invalid: params.offerMessage || "That offer could not be applied. No Checkout was started.",
     checkout_unavailable:
       "Stripe Checkout is not ready yet. Confirm your Stripe secret key and plan price IDs are configured.",
     portal_unavailable:
@@ -74,6 +75,11 @@ function getNotice(params) {
 function getSubscriptionDetail(billingState) {
   if (!billingState?.stripeSubscriptionId) {
     return "No Stripe subscription yet.";
+  }
+
+  if (billingState.activeStatus === "TRIALING" && billingState.currentPeriodEnd) {
+    if (billingState.cancelAtPeriodEnd) return `Trial access ends on ${new Date(billingState.currentPeriodEnd).toLocaleDateString()}. Renewal is canceled.`;
+    return `Free trial ends on ${new Date(billingState.currentPeriodEnd).toLocaleDateString()}. Monthly billing begins then unless canceled.`;
   }
 
   if (billingState.cancelAtPeriodEnd && billingState.currentPeriodEnd) {
@@ -137,6 +143,7 @@ export default async function BillingPage({ searchParams }) {
         include: {
           city: true,
           plan: true,
+          importedProspect: { select: { activatedAt: true, contacts: { take: 1, select: { id: true } } } },
         },
         orderBy: {
           createdAt: "desc",
@@ -161,6 +168,7 @@ export default async function BillingPage({ searchParams }) {
     schemaNotice = phase3SchemaMessage;
   }
 
+  const pendingClaim = businesses.find((business) => business.id === params.claim && business.status === "DRAFT" && business.importedProspect && !business.importedProspect.activatedAt && business.importedProspect.contacts.length > 0);
   const paidPlan = plans.find((plan) => plan.slug === "starter") ?? null;
   const unconfiguredPlans = paidPlan && !paidPlan.stripePriceId ? [paidPlan] : [];
   const hasPaidAccess = Boolean(billingState?.hasPaidAccess);
@@ -174,9 +182,11 @@ export default async function BillingPage({ searchParams }) {
       : billingState?.hasStaffAccess
         ? "Staff Access"
         : "Free";
-  const totalMonthlySpend = hasPaidAccess ? (billingState?.activePlan?.priceCents ?? 0) / 100 : 0;
+  const totalMonthlySpend = billingState?.activeStatus === "TRIALING" ? 0 : hasPaidAccess ? (billingState?.activePlan?.priceCents ?? 0) / 100 : 0;
   const canCreateListing = hasCreatorAccess;
-  const accessDescription = hasPaidAccess
+  const accessDescription = billingState?.activeStatus === "TRIALING"
+    ? `Your membership trial is active. ${getSubscriptionDetail(billingState)} Regular price: $${((billingState.activePlan?.priceCents || 0) / 100).toFixed(2)}/month.`
+    : hasPaidAccess
     ? billingState?.hasComplimentaryAccess
       ? "Your paid plan is active and Complimentary access remains available as a fallback after it ends."
       : billingState?.hasStaffAccess
@@ -199,6 +209,7 @@ export default async function BillingPage({ searchParams }) {
         </div>
       </div>
 
+      {pendingClaim ? <div className={styles.noticeBanner} role="status"><h2 className={styles.noticeTitle}>{pendingClaim.name} is saved to your account</h2><p className={styles.noticeDescription}>Your listing stays private until your membership is active. Complete checkout below to make it live.</p></div> : null}
       <div className={styles.card}>
         <div className={styles.cardHeader}>
           <div>
@@ -220,16 +231,7 @@ export default async function BillingPage({ searchParams }) {
           ) : null}
 
           {canStartCheckout && paidPlan ? (
-            <form action={createCheckoutSessionAction} className={styles.inlineForm}>
-              <input type="hidden" name="planId" value={paidPlan.id} />
-              <button
-                type="submit"
-                className={styles.subscriptionAction}
-                disabled={!stripeConfigured || !paidPlan.stripePriceId}
-              >
-                Upgrade To {paidPlan.name}
-              </button>
-            </form>
+            <MembershipCheckoutForm plan={paidPlan} disabled={!stripeConfigured || !paidPlan.stripePriceId} label={`Upgrade To ${paidPlan.name}`} />
           ) : null}
 
           {canCreateListing ? (
@@ -333,16 +335,7 @@ export default async function BillingPage({ searchParams }) {
             </div>
 
             {canStartCheckout && paidPlan ? (
-              <form action={createCheckoutSessionAction} className={styles.inlineForm}>
-                <input type="hidden" name="planId" value={paidPlan.id} />
-                <button
-                  type="submit"
-                  className={styles.subscriptionAction}
-                  disabled={!stripeConfigured || !paidPlan.stripePriceId}
-                >
-                  Start Paid Plan
-                </button>
-              </form>
+              <MembershipCheckoutForm plan={paidPlan} disabled={!stripeConfigured || !paidPlan.stripePriceId} label="Start Paid Plan" />
             ) : null}
           </div>
         </div>

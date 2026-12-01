@@ -9,6 +9,7 @@ import { sendNewApplicationEmail } from "@/lib/email";
 import { normalizeBusinessHoursInput } from "@/lib/business-hours";
 import { MAX_BUSINESS_PHOTOS } from "@/lib/business-photos.mjs";
 import { normalizeBusinessOffers } from "@/lib/business-offers";
+import { normalizeBusinessOperations, hasPhysicalBusinessLocation } from "@/lib/business-operations";
 import { isEventCategoryTagName } from "@/lib/event-categories.mjs";
 import { getPublicBusinessWhere } from "@/lib/listing-visibility";
 import { prisma } from "@/lib/prisma";
@@ -133,9 +134,7 @@ function generateSlug(name, city) {
  * Form fields:
  *   - name (required)
  *   - description (required, min 20 chars)
- *   - address (required)
- *   - addressName (required)
- *   - zipCode (required)
+ *   - address, addressName, zipCode (optional)
  *   - cityId (required, foreign key to City)
  *   - state (optional, defaults to "Texas")
  *   - country (optional, defaults to "USA")
@@ -192,6 +191,16 @@ export async function createBusinessAction(_prevState, formData) {
   ];
 
   const fieldErrors = {};
+  let operations = {};
+  try {
+    operations = normalizeBusinessOperations(Object.fromEntries(
+      ["operationType", "calendarUrl", "appointmentContact", "additionalCommunities"]
+        .filter((key) => formData.has(key)).map((key) => [key, getTextValue(formData, key)]),
+    ));
+    if (formData.has("operationTypes")) operations = { ...operations, ...normalizeBusinessOperations({ operationTypes: formData.getAll("operationTypes") }) };
+  } catch (error) {
+    fieldErrors.operationType = error.message;
+  }
   let offers;
   if (formData.has("offers")) {
     try {
@@ -208,18 +217,6 @@ export async function createBusinessAction(_prevState, formData) {
 
   if (description.length < MIN_DESCRIPTION_LENGTH) {
     fieldErrors.description = `Use at least ${MIN_DESCRIPTION_LENGTH} characters for the description.`;
-  }
-
-  if (!address) {
-    fieldErrors.address = "Enter the street address.";
-  }
-
-  if (!addressName) {
-    fieldErrors.addressName = "Enter the venue or address name.";
-  }
-
-  if (!zipCode) {
-    fieldErrors.zipCode = "Enter the ZIP or postal code.";
   }
 
   if (!cityId) {
@@ -294,9 +291,10 @@ export async function createBusinessAction(_prevState, formData) {
       slug,
       name,
       description,
-      address,
-      addressName,
-      zipCode,
+      ...operations,
+      address: !hasPhysicalBusinessLocation(operations) ? "" : address,
+      addressName: addressName || null,
+      zipCode: !hasPhysicalBusinessLocation(operations) ? "" : zipCode,
       cityId,
       state,
       country,
@@ -475,6 +473,11 @@ export async function createBusinessFromFormAction(data) {
     return { success: false, message: "Creator access is required before creating a listing." };
   }
 
+  let operations;
+  try { operations = normalizeBusinessOperations(data); }
+  catch (error) { return { success: false, message: error.message }; }
+  const nonPhysical = !hasPhysicalBusinessLocation(operations);
+
   // Validation
   if (!data.name || data.name.trim().length < MIN_NAME_LENGTH) {
     return { success: false, message: `Business name must be at least ${MIN_NAME_LENGTH} characters.` };
@@ -579,17 +582,18 @@ export async function createBusinessFromFormAction(data) {
           slug,
           name: data.name.trim(),
           description: data.description.trim(),
+          ...operations,
           addressName: data.addressName?.trim() || data.name.trim(),
-          address: data.address?.trim() || "",
-          zipCode: data.zipCode?.trim() || inferredZipCode,
+          address: nonPhysical ? "" : data.address?.trim() || "",
+          zipCode: nonPhysical ? "" : data.zipCode?.trim() || inferredZipCode,
           cityId: city.id,
           phone: data.phone?.trim() || null,
           email: data.email?.trim().toLowerCase() || null,
           website: data.website?.trim() || null,
           isHiring,
           hiringRoles: JSON.stringify(hiringRoles),
-          lat,
-          lng,
+          lat: nonPhysical ? null : lat,
+          lng: nonPhysical ? null : lng,
           ownerId: user.id,
           planId: billingState.activePlanId,
           status: "DRAFT",
@@ -667,6 +671,9 @@ export async function updateBusinessAction(businessId, data) {
   if (!access?.hasCreatorAccess) {
     return { success: false, message: "Creator access is required to edit this business." };
   }
+  let operations;
+  try { operations = normalizeBusinessOperations(data); }
+  catch (error) { return { success: false, message: error.message }; }
   const categoryIds = normalizeIdList(data.categoryIds);
   const tagIds = normalizeIdList(data.tagIds);
   const isHiring = Boolean(data.isHiring);
@@ -681,7 +688,7 @@ export async function updateBusinessAction(businessId, data) {
   // Verify ownership
   const business = await prisma.business.findUnique({
     where: { id: businessId },
-    select: { ownerId: true, slug: true, status: true, deletedAt: true },
+    select: { ownerId: true, slug: true, status: true, deletedAt: true, cityId: true, operationType: true, operationTypes: true },
   });
 
   if (!business || business.deletedAt || business.status === "ARCHIVED") {
@@ -691,6 +698,7 @@ export async function updateBusinessAction(businessId, data) {
   if (business.ownerId !== user.id && user.role !== "ADMIN") {
     return { success: false, message: "You don't have permission to edit this business." };
   }
+  const nonPhysical = !hasPhysicalBusinessLocation(operations.operationTypes === undefined ? business : operations);
 
   // Validation
   if (!data.name || data.name.trim().length < MIN_NAME_LENGTH) {
@@ -779,15 +787,17 @@ export async function updateBusinessAction(businessId, data) {
         data: {
           name: data.name.trim(),
           description: data.description.trim(),
+          ...operations,
           phone: data.phone || null,
           email: data.email?.trim().toLowerCase() || null,
           website: data.website?.trim() || null,
           isHiring,
           hiringRoles: JSON.stringify(hiringRoles),
-          address: data.address?.trim() || "",
+          address: nonPhysical ? "" : data.address?.trim() || "",
+          ...(nonPhysical ? { zipCode: "", addressName: null } : {}),
           cityId: data.cityId,
-          lat,
-          lng,
+          ...(data.latitude !== undefined ? { lat: nonPhysical ? null : lat } : {}),
+          ...(data.longitude !== undefined ? { lng: nonPhysical ? null : lng } : {}),
           categories: {
             deleteMany: {},
             ...(categoryIds.length > 0

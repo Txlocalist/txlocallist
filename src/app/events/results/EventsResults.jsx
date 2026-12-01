@@ -186,7 +186,7 @@ function ticketTone(index) {
   return ["teal", "orange", "yellow", "red"][index % 4];
 }
 
-function filterEvents(events, { query, city, category, date }) {
+function filterEvents(events, { query, city, category, date, business }) {
   const q = query.trim().toLowerCase();
   const cityValue = city.trim().toLowerCase();
   const categoryValue = category.trim().toLowerCase();
@@ -194,6 +194,7 @@ function filterEvents(events, { query, city, category, date }) {
 
   return events
     .filter((event) => {
+      if (business && event.businessId !== business) return false;
       if (q) {
         const haystack = [
           event.title,
@@ -224,6 +225,14 @@ function filterEvents(events, { query, city, category, date }) {
       return true;
     })
     .sort((a, b) => eventDate(a) - eventDate(b) || String(a.timeLabel).localeCompare(String(b.timeLabel)));
+}
+
+function dismissMobileCalendarUrl() {
+  if (window.innerWidth > 980) return;
+  const url = new URL(window.location.href);
+  if (url.searchParams.get("view") !== "calendar") return;
+  url.searchParams.delete("view");
+  window.history.pushState(null, "", `${url.pathname}${url.search}`);
 }
 
 function timeBucket(event, dateKey) {
@@ -269,10 +278,12 @@ export default function EventsResults({
   const searchParams = useSearchParams();
   const isMobile = useSyncExternalStore(subscribeMobileViewport, getMobileViewport, getServerViewport);
 
-  const [view, setView] = useState("cards");
+  const requestedView = searchParams.get("view");
+  const view = ["cards", "list", "calendar"].includes(requestedView) ? requestedView : "list";
+  const businessId = searchParams.get("business") || "";
   // Native history updates and Back/Forward must restore both controls and results.
   // Keep committed filters in the URL; search-field drafts live in EventSearchBar.
-  const sort = normalizeSort(searchParams.get("sort"), "city", ["city"]);
+  const sort = normalizeSort(searchParams.get("sort"), "upcoming", ["city", "upcoming"]);
   const query = searchParams.get("q") || "";
   const city = searchParams.get("loc") || "";
   const dateFilter = searchParams.get("date") || "";
@@ -285,11 +296,12 @@ export default function EventsResults({
   const [accordions, setAccordions] = useState({ citiesNav: false, catsNav: false });
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [monthModalOpen, setMonthModalOpen] = useState(false);
+  const showMonthModal = monthModalOpen || (isMobile && view === "calendar");
   const [dayModalDate, setDayModalDate] = useState("");
 
   const matchingEvents = useMemo(
-    () => filterEvents(allEvents, { query, city, category: categoryFilter, date: dateFilter }),
-    [allEvents, query, city, categoryFilter, dateFilter]
+    () => filterEvents(allEvents, { query, city, category: categoryFilter, date: dateFilter, business: businessId }),
+    [allEvents, query, city, categoryFilter, dateFilter, businessId]
   );
   const filtered = useMemo(
     () => savedOnly
@@ -310,6 +322,7 @@ export default function EventsResults({
       if (event.key === "Escape") {
         setDrawerOpen(false);
         setMonthModalOpen(false);
+        dismissMobileCalendarUrl();
         setDayModalDate("");
       }
     }
@@ -318,7 +331,7 @@ export default function EventsResults({
   }, []);
 
   const visible = useMemo(
-    () => sortResults(selectedDate ? filtered.filter((event) => eventOccursOn(event, selectedDate)) : filtered, sort, { cityDate: (event) => event.startDate, extras: ["city"] }),
+    () => sortResults(selectedDate ? filtered.filter((event) => eventOccursOn(event, selectedDate)) : filtered, sort, { cityDate: (event) => event.startDate, extras: ["city", "upcoming"] }),
     [filtered, selectedDate, sort]
   );
 
@@ -418,7 +431,11 @@ export default function EventsResults({
     const nextDate = next.date ?? dateFilter;
     const nextCategory = next.category ?? categoryFilter;
     const nextSaved = next.saved ?? savedOnly;
-    if (nextSort && nextSort !== "city") params.set("sort", nextSort);
+    if (nextSort && nextSort !== "upcoming") params.set("sort", nextSort);
+    const nextView = next.view ?? view;
+    const nextBusiness = next.business ?? businessId;
+    if (nextView !== "list") params.set("view", nextView);
+    if (nextBusiness) params.set("business", nextBusiness);
     if (nextQuery) params.set("q", nextQuery);
     if (nextCity) params.set("loc", nextCity);
     if (nextDate) params.set("date", nextDate);
@@ -430,6 +447,7 @@ export default function EventsResults({
   }
 
   const activeFilterChips = [
+    businessId ? { key: "business", label: allEvents.find((event) => event.businessId === businessId)?.business?.name || "This business", clear: () => updateUrl({ business: "" }) } : null,
     city
       ? {
           key: "city",
@@ -551,7 +569,6 @@ export default function EventsResults({
       router.push("/login?next=/events/results?saved=1");
       return;
     }
-    setView("cards");
     updateUrl({ saved: true });
   }
 
@@ -564,8 +581,7 @@ export default function EventsResults({
   }
 
   function clearAllFilters() {
-    setView("cards");
-    updateUrl({ query: "", city: "", date: "", category: "", saved: false });
+    updateUrl({ query: "", city: "", date: "", category: "", saved: false, business: "" });
     setDrawerOpen(false);
   }
 
@@ -805,7 +821,8 @@ export default function EventsResults({
                 <ResultsSort
                   value={sort}
                   city
-                  fallback="city"
+                  fallback="upcoming"
+                  upcoming
                   onChange={(next) => {
                     updateUrl({ sort: next });
                   }}
@@ -841,8 +858,9 @@ export default function EventsResults({
                       onClick={() => {
                         if (item.value === "calendar" && window.innerWidth <= 980) {
                           setMonthModalOpen(true);
+                          updateUrl({ view: "calendar" });
                         } else {
-                          setView(item.value);
+                          updateUrl({ view: item.value });
                         }
                       }}
                     >
@@ -872,7 +890,7 @@ export default function EventsResults({
                     pageEvents.map(renderEventCard)
                   ) : (
                     <div className="empty">
-                      <h3>No happenings found.</h3>
+                      <h3>{businessId ? "No current happenings for this business." : "No happenings found."}</h3>
                       <p>Try another date, city, or category.</p>
                     </div>
                   )}
@@ -900,7 +918,7 @@ export default function EventsResults({
                     ))
                   ) : (
                     <div className="empty">
-                      <h3>No happenings found.</h3>
+                      <h3>{businessId ? "No current happenings for this business." : "No happenings found."}</h3>
                       <p>Try another search or pick another date.</p>
                     </div>
                   )}
@@ -965,7 +983,7 @@ export default function EventsResults({
                         {selectedDate ? `${agendaForSelected.length} event${agendaForSelected.length !== 1 ? "s" : ""}` : "Daily schedule"}
                       </div>
                     </div>
-                    <button className="today-btn" type="button" onClick={() => setView("list")}>
+                    <button className="today-btn" type="button" onClick={() => updateUrl({ view: "list" })}>
                       View List
                     </button>
                   </div>
@@ -1085,7 +1103,7 @@ export default function EventsResults({
         </div>
       </div>
 
-      <div className={`month-modal${monthModalOpen ? " open" : ""}`} onClick={(event) => event.target === event.currentTarget && setMonthModalOpen(false)}>
+      <div className={`month-modal${showMonthModal ? " open" : ""}`} onClick={(event) => { if (event.target === event.currentTarget) { setMonthModalOpen(false); dismissMobileCalendarUrl(); } }}>
         <div className="month-sheet">
           <div className="drawer-head">
             <div className="modal-month-controls">
@@ -1097,7 +1115,7 @@ export default function EventsResults({
                 <span className="material-icons" aria-hidden="true">chevron_right</span>
               </button>
             </div>
-            <button className="drawer-close" onClick={() => setMonthModalOpen(false)} type="button">
+            <button className="drawer-close" aria-label="Close month calendar" onClick={() => { setMonthModalOpen(false); dismissMobileCalendarUrl(); }} type="button">
               ×
             </button>
           </div>

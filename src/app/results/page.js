@@ -4,7 +4,6 @@ import { getPublishedEventCityNames } from "@/lib/events";
 import { prisma } from "@/lib/prisma";
 import { isMissingPrismaTableError } from "@/lib/prisma-errors";
 import { mergeCityNames } from "@/lib/cities";
-import { getImportedBusinessCategories } from "@/lib/imported-businesses";
 import ResultsExperience from "./ResultsExperience";
 import { OFFER_WINDOW_SELECT } from "@/lib/business-offers";
 
@@ -23,6 +22,7 @@ function toBusinessResult(business, extra = {}) {
     name: business.name,
     description: business.description,
     city: business.city,
+    additionalCommunities: business.additionalCommunities || [],
     categories: business.categories.map((bc) => bc.category),
     tags: business.tags.map((bt) => bt.tag),
     image: business.photos[0] || null,
@@ -53,6 +53,7 @@ function getFavoriteBusinessInclude(userId, includeLikes = true) {
         phone: true,
         website: true,
         isHiring: true,
+        additionalCommunities: true,
         offers: { where: { enabled: true }, select: OFFER_WINDOW_SELECT },
         city: { select: { id: true, name: true, slug: true } },
         plan: { select: { slug: true, features: true } },
@@ -110,9 +111,8 @@ export default async function ResultsPage({ searchParams }) {
   const initialBrowseAll = params?.browse === "all";
   const initialJobsOnly = params?.jobs === "1";
   const initialOffersOnly = params?.offers === "1";
-  const [regularCategories, importedCategories, managedCities, publishedEventCities, user] = await Promise.all([
+  const [regularCategories, managedCities, publishedEventCities, user] = await Promise.all([
     getAvailableCategories(),
-    getImportedBusinessCategories(),
     prisma.city.findMany({
       orderBy: { name: "asc" },
       select: { name: true },
@@ -122,7 +122,7 @@ export default async function ResultsPage({ searchParams }) {
   ]);
 
   const availableCategories = Array.from(new Map(
-    [...regularCategories, ...importedCategories].map((category) => [category.id, category])
+    regularCategories.map((category) => [category.id, category])
   ).values()).sort((a, b) => a.name.localeCompare(b.name));
 
   const availableCities = mergeCityNames(

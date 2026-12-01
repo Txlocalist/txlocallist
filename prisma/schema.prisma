@@ -109,6 +109,7 @@ enum JobStatus {
 // =============================================================================
 
 model User {
+  claimedProspects BusinessProspect[]
   id                   String              @id @default(cuid())
   sortName             String              @default(dbgenerated())
   email                String              @unique
@@ -138,6 +139,7 @@ model User {
   roleTransitionsAsActor  RoleTransitionOperation[] @relation("RoleTransitionActor")
   roleTransitionsAsTarget RoleTransitionOperation[] @relation("RoleTransitionTarget")
   billingMutationFence    BillingMutationFence?
+  membershipPromotionRedemption MembershipPromotionRedemption?
 
   // Events created by this user
   events                    Event[]
@@ -193,6 +195,7 @@ model City {
   // Relations
   businesses Business[]
   importedBusinesses ImportedBusiness[]
+  businessProspects BusinessProspect[]
 
   @@index([slug])
   @@index([state])
@@ -209,6 +212,7 @@ model Category {
   // Relations
   businessCategories BusinessCategory[]
   importedBusinesses ImportedBusiness[]
+  businessProspects BusinessProspect[]
 
   @@index([slug])
 }
@@ -266,6 +270,7 @@ model Plan {
 }
 
 model Business {
+  importedProspect BusinessProspect?
   id String @id @default(cuid())
   deletedAt DateTime?
   sortName String @default(dbgenerated())
@@ -285,9 +290,16 @@ model Business {
   hiringRoles String  @default("[]")
 
   // Location
-  address     String
+  address     String @default("")
   addressName String?
-  zipCode     String
+  zipCode     String @default("")
+  operationType String?
+  operationTypes String[] @default([])
+  calendarUrl String?
+  appointmentContact String?
+  additionalCommunities String[] @default([])
+  // Derived from additionalCommunities for case-insensitive city searches.
+  additionalCommunitySlugs String[] @default([])
   cityId      String
   city        City    @relation(fields: [cityId], references: [id])
   state       String  @default("Texas")
@@ -325,6 +337,7 @@ model Business {
 
   @@unique([slug, cityId]) // slug is unique per city, not global
   @@index([ownerId])
+  @@index([additionalCommunitySlugs], type: Gin)
   @@index([cityId])
   @@index([status])
   @@index([planId])
@@ -658,6 +671,26 @@ model BillingMutationFence {
   @@index([expiresAt])
 }
 
+model MembershipPromotion {
+  code String @id
+  enabled Boolean @default(false)
+  trialDays Int @default(90)
+  archived Boolean @default(false)
+  updatedAt DateTime @default(now()) @updatedAt
+  redemptions MembershipPromotionRedemption[]
+}
+
+model MembershipPromotionRedemption {
+  userId String @id
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  code String
+  promotion MembershipPromotion @relation(fields: [code], references: [code], onDelete: Restrict)
+  stripeSubscriptionId String @unique
+  stripeSessionId String? @unique
+  trialEnd DateTime
+  createdAt DateTime @default(now())
+}
+
 // =============================================================================
 // EVENTS
 // =============================================================================
@@ -845,4 +878,96 @@ enum EventCancellationReason {
   ADMIN
   PAYMENT_REFUND
   PAYMENT_DISPUTE
+}
+
+model BusinessProspectState {
+  id       String @id @default("directory")
+  revision Int    @default(0)
+}
+
+model BusinessProspect {
+  id            String   @id @default(cuid())
+  identityKey   String   @unique
+  sourceKey     String?  @unique
+  name          String
+  cityName      String
+  cityId        String?
+  city          City?    @relation(fields: [cityId], references: [id], onDelete: SetNull)
+  address       String   @default("")
+  phone         String   @default("")
+  website       String   @default("")
+  description   String   @default("")
+  categoryId    String?
+  category      Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  claimedById   String?
+  claimedBy     User?    @relation(fields: [claimedById], references: [id], onDelete: SetNull)
+  claimedAt     DateTime?
+  activatedAt   DateTime?
+  businessId    String?  @unique
+  business      Business? @relation(fields: [businessId], references: [id], onDelete: SetNull)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  contacts      BusinessProspectContact[]
+
+  @@index([cityId])
+  @@index([categoryId])
+  @@index([claimedById, activatedAt])
+}
+
+model BusinessProspectContact {
+  id            String   @id @default(cuid())
+  prospectId    String
+  prospect      BusinessProspect @relation(fields: [prospectId], references: [id], onDelete: Cascade)
+  email         String   @default("")
+  emailKey      String   @default("")
+  token         String   @unique
+  firstOpenedAt DateTime?
+  lastOpenedAt  DateTime?
+  visitCount    Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  sourceRows    BusinessProspectImportRow[]
+  visits        BusinessProspectVisit[]
+
+  @@unique([prospectId, emailKey])
+  @@index([lastOpenedAt, id])
+  @@index([createdAt, id])
+}
+
+model BusinessProspectImportBatch {
+  id          String   @id @default(cuid())
+  fileName    String
+  fileHash    String
+  importedBy  String
+  headers     Json
+  summary     Json
+  createdAt   DateTime @default(now())
+  rows        BusinessProspectImportRow[]
+
+  @@index([createdAt])
+}
+
+model BusinessProspectImportRow {
+  id        String   @id @default(cuid())
+  batchId   String
+  batch     BusinessProspectImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  contactId String
+  contact   BusinessProspectContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  rowNumber Int
+  data      Json
+  createdAt DateTime @default(now())
+
+  @@unique([batchId, rowNumber])
+  @@index([contactId, createdAt])
+}
+
+model BusinessProspectVisit {
+  id        String   @id @default(cuid())
+  contactId String
+  contact   BusinessProspectContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  eventId   String
+  openedAt  DateTime @default(now())
+
+  @@unique([contactId, eventId])
+  @@index([contactId, openedAt])
 }

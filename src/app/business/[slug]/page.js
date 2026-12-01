@@ -1,26 +1,13 @@
 import { getPublicBusinessWhere } from "@/lib/listing-visibility";
 import { notFound } from "next/navigation";
-import Link from "next/link";
-
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth/session";
-import { getBlobImageUrl } from "@/lib/blob";
 import { getBusinessHoursDisplayRows } from "@/lib/business-hours";
 import { isMissingPrismaTableError } from "@/lib/prisma-errors";
-import { Navbar, Footer, LikeCount, SaveButton } from "@/components";
 import { getFeatures } from "@/lib/tiers";
-import ListingReturnButton from "@/components/ListingReturn/ListingReturnButton";
-
-import ShareButton from "./ShareButton";
-import PhotoGallery from "./PhotoGallery";
-import BusinessDetails from "./BusinessDetails";
-import BusinessContactActions from "./BusinessContactActions";
-import HiringBadge from "./HiringBadge";
-import BusinessOffers from "@/components/BusinessOffers/BusinessOffers";
-import OfferBadge from "@/components/BusinessOffers/OfferBadge";
 import { getActiveOfferWhere, getOfferDateKey } from "@/lib/business-offers";
-import styles from "./page.module.css";
-
+import { Navbar, Footer } from "@/components";
+import BusinessListing from "@/components/BusinessListing/BusinessListing";
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   const business = await prisma.business.findFirst({
@@ -143,149 +130,5 @@ export default async function BusinessDetailPage({ params }) {
   }
   const isSaved = !!userFavorite;
 
-  const features    = getFeatures(business.plan?.slug ?? "free");
-  const showContact = features.SHOW_CONTACT;
-  const showWebsite = features.SHOW_WEBSITE;
-  const showSocials = features.SHOW_SOCIALS;
-  const isPaid      = !!(business.plan?.slug && business.plan.slug !== "free");
-
-  const [heroPhoto] = business.photos;
-  const hoursRows = getBusinessHoursDisplayRows(businessHours);
-
-  const mapsQuery = encodeURIComponent(`${business.address}, ${business.city.name}, TX`);
-  const mapsUrl   = `https://www.google.com/maps/search/?api=1&query=${mapsQuery}`;
-  const pageUrl   = `https://txlocalist.com/business/${slug}`;
-  const hiringRoles = parseHiringRoles(business.hiringRoles);
-  const hiringApplyHref = `/business/${slug}/apply`;
-
-  return (
-    <>
-      <Navbar />
-
-      <main className={styles.pageWrapper}>
-
-        <div className={styles.returnRow}>
-          <ListingReturnButton fallbackHref="/results" fallbackLabel="Back to Businesses" />
-        </div>
-
-        {/* ── HERO ── */}
-        <section className={styles.heroSection}>
-
-          <div className={styles.heroImageWrap}>
-            {heroPhoto ? (
-              <img
-                src={getBlobImageUrl(heroPhoto.url)}
-                alt={heroPhoto.alt || business.name}
-                className={styles.heroImg}
-              />
-            ) : (
-              <div className={styles.heroPlaceholderBg} />
-            )}
-
-            <div className={styles.heroOverlay}>
-              <div className={styles.heroTop}>
-                <div className={styles.heroBadges}>
-                  <span className={styles.badgeCity}>{business.city.name}, Texas</span>
-                  {isPaid && (
-                    <span className={styles.badgeTier}>{business.plan.slug.toUpperCase()}</span>
-                  )}
-                </div>
-                <div className={styles.heroOfferBadges}>
-                  {business.isHiring ? <HiringBadge /> : null}
-                  <OfferBadge slug={slug} offers={business.offers} today={offerToday} />
-                </div>
-              </div>
-
-              {/* Bottom row: title + actions */}
-              <div className={styles.heroBottom}>
-                <h1 className={styles.heroTitle}>{business.name}</h1>
-                <div className={styles.heroActions}>
-                  <ShareButton
-                    title={business.name}
-                    url={pageUrl}
-                    iconOnly
-                    className={styles.heroShareBtn}
-                  />
-                  <LikeCount
-                    count={likesCount}
-                    size="hero"
-                    targetType="business"
-                    targetId={business.id}
-                    targetName={business.name}
-                    initialLiked={isLiked}
-                    isLoggedIn={Boolean(user)}
-                  />
-                  <SaveButton
-                    businessId={business.id}
-                    businessName={business.name}
-                    initialSaved={isSaved}
-                    initialCount={favoritesCount}
-                    isLoggedIn={!!user}
-                    size="hero"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {showContact ? (
-            <BusinessContactActions
-              phone={business.phone}
-              website={showWebsite ? business.website : null}
-              businessName={business.name}
-            />
-          ) : null}
-        </section>
-
-        <BusinessDetails
-          business={business}
-          showContact={showContact}
-          showSocials={showSocials}
-          hoursRows={hoursRows}
-          hiringRoles={hiringRoles}
-          hiringApplyHref={hiringApplyHref}
-          mapsUrl={mapsUrl}
-        />
-
-        {/* ── JOBS ── */}
-        {features.JOB_POSTINGS > 0 && business.jobs.length > 0 && (
-          <section id="open-positions" className={styles.jobsSection}>
-            <p className={styles.eyebrow}>Now Hiring</p>
-            <h2 className={styles.jobsSectionTitle}>
-              Open Positions ({business.jobs.length})
-            </h2>
-            <div className={styles.jobGrid}>
-              {business.jobs.map((job) => (
-                <div key={job.id} className={styles.jobCard}>
-                  <div className={styles.jobCardTop}>
-                    <h3 className={styles.jobTitle}>{job.title}</h3>
-                    {job.salaryMin && job.salaryMax && (
-                      <span className={styles.jobSalary}>
-                        ${(job.salaryMin / 100).toLocaleString()} – ${(job.salaryMax / 100).toLocaleString()}
-                      </span>
-                    )}
-                  </div>
-                  <span className={styles.jobType}>
-                    {job.employmentType.replace("_", " ")}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* PHOTO GALLERY */}
-        <BusinessOffers offers={business.offers} today={offerToday} />
-
-        {business.photos.length > 0 && (
-          <section className={styles.gallerySection} aria-label="Business photos">
-            <PhotoGallery photos={business.photos} businessName={business.name} />
-          </section>
-        )}
-
-      </main>
-
-      <Footer />
-    </>
-  );
+  return <><Navbar /><BusinessListing business={business} user={user} features={getFeatures(business.plan?.slug ?? "free")} hoursRows={getBusinessHoursDisplayRows(businessHours)} hiringRoles={parseHiringRoles(business.hiringRoles)} offerToday={offerToday} favoritesCount={favoritesCount} isSaved={isSaved} likesCount={likesCount} isLiked={isLiked} /><Footer /></>;
 }

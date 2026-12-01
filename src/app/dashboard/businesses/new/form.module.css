@@ -358,3 +358,13 @@
     font-size: 1.5rem;
   }
 }
+.operationOptions {
+  display: grid;
+  gap: 0.85rem;
+  min-width: 0;
+  padding: 1rem;
+  border: var(--stroke-thin);
+  border-radius: var(--radius-md);
+}
+
+.operationOptions legend { padding: 0 0.4rem; }

@@ -11,3 +11,5 @@ playwright-report
 coverage
 docs
 *.dump
+.cache
+terms-release-temp

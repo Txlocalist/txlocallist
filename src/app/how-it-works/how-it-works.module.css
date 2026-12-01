@@ -191,8 +191,8 @@
 }
 
 .localsHeading h2 {
-  max-width: 7ch;
-  font-size: clamp(2.5rem, 4.2vw, 3.45rem);
+  max-width: 100%;
+  font-size: clamp(2rem, 3vw, 2.6rem);
   letter-spacing: -0.035em;
   line-height: 0.96;
 }
@@ -210,6 +210,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
+  align-items: stretch;
 }
 
 .localStep {
@@ -278,7 +279,7 @@
 .ownersSection {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(13.5rem, 0.72fr) minmax(18rem, 0.95fr) minmax(0, 1.33fr);
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.35fr) minmax(0, 1fr);
   min-height: 22rem;
   margin-top: 0.55rem;
   border: 1px solid rgba(78, 49, 34, 0.25);
@@ -305,9 +306,10 @@
 .ownerTitlePanel h2 {
   max-width: none;
   width: 100%;
-  font-size: clamp(2.15rem, 3.1vw, 3.05rem);
+  font-size: clamp(1.8rem, 2.8vw, 2.6rem);
   letter-spacing: -0.03em;
-  line-height: 0.94;
+  line-height: 1.08;
+  overflow-wrap: normal;
 }
 
 .ownerLonghorn {
@@ -322,6 +324,22 @@
   align-items: center;
   min-width: 0;
   padding: 1.25rem clamp(1rem, 2.2vw, 2rem);
+}
+
+.ownerIntro {
+  margin: 0 0 0.6rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.localStepCopy h3 {
+  margin: 0 0 0.65rem;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.localStepCopy {
+  min-width: 0;
 }
 
 .ownerSteps {
@@ -347,7 +365,7 @@
   display: grid;
   grid-template-columns: 3.55rem minmax(0, 1fr);
   gap: 1.2rem;
-  align-items: center;
+  align-items: start;
   min-width: 0;
   padding: 0.75rem 0;
 }
@@ -386,12 +404,12 @@
   z-index: 2;
   min-width: 0;
   min-height: 21rem;
-  margin: -0.65rem -0.45rem 0.65rem 0;
+  margin: 0;
   overflow: hidden;
   border: 0.55rem solid var(--page-paper-light);
   border-radius: 0.35rem;
   box-shadow: 0.45rem 0.55rem 0 rgba(65, 40, 25, 0.13);
-  transform: rotate(1.4deg);
+  transform: none;
   transform-origin: center;
 }
 
@@ -665,7 +683,15 @@
   }
 
   .ownersSection {
-    grid-template-columns: minmax(12.5rem, 0.66fr) minmax(17rem, 0.92fr) minmax(0, 1.2fr);
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.35fr) minmax(0, 1fr);
+  }
+
+  .localsSection {
+    grid-template-columns: 1fr;
+  }
+
+  .localsHeading {
+    min-height: 0;
   }
 
   .ctaSection {
@@ -689,7 +715,7 @@
   }
 
   .localsSection {
-    grid-template-columns: 10.5rem minmax(0, 1fr);
+    grid-template-columns: 1fr;
     padding: 1.25rem;
   }
 
@@ -716,6 +742,10 @@
 
   .ownerTitlePanel {
     border-radius: 0.4rem 0 0 0;
+  }
+
+  .ownerTitlePanel h2 {
+    font-size: 1.55rem;
   }
 
   .plansCopy {
@@ -805,7 +835,7 @@
 
   .localsHeading h2 {
     max-width: none;
-    font-size: 2.7rem;
+    font-size: 2.4rem;
   }
 
   .localSteps {

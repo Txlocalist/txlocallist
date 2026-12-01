@@ -1,3 +1,4 @@
+import { getBusinessCityWhere } from "@/lib/business-operations";
 import { getPublicBusinessWhere } from "@/lib/listing-visibility";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -50,23 +51,23 @@ export default async function CityPage({ params }) {
 
   const city = await prisma.city.findUnique({
     where: { slug: citySlug },
-    include: {
-      businesses: {
-        where: getPublicBusinessWhere(),
+  });
+
+  if (!city) {
+    notFound();
+  }
+
+  city.businesses = await prisma.business.findMany({
+        where: { ...getPublicBusinessWhere(), AND: [getBusinessCityWhere(city.name)] },
         include: {
+          city: { select: { name: true } },
           photos: { take: 1 },
           plan: { select: { slug: true, features: true } },
           categories: { select: { category: { select: { name: true, slug: true } } } },
         },
         orderBy: { publishedAt: "desc" },
         take: 20,
-      },
-    },
   });
-
-  if (!city) {
-    notFound();
-  }
 
   // Group businesses by category for display
   const categoriesMap = new Map();
@@ -127,7 +128,7 @@ export default async function CityPage({ params }) {
                   business={{
                     slug: business.slug,
                     name: business.name,
-                    city: city.name,
+                    city: business.city.name,
                     description: business.description,
                     price: "$",
                     category:

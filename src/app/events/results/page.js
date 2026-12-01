@@ -16,7 +16,8 @@ export default async function EventResultsPage({ searchParams }) {
     location: params?.loc ?? "",
     category: params?.category ?? "",
     date: params?.date ?? "",
-    sort: params?.sort ?? "city",
+    sort: params?.sort ?? "upcoming",
+    business: params?.business ?? "",
     saved: params?.saved === "1",
   };
   const user = await getCurrentUser().catch(() => null);

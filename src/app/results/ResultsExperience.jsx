@@ -26,7 +26,6 @@ import ResultsSort from "@/components/ResultsSort/ResultsSort";
 import toolbarStyles from "@/components/ResultsSort/MobileResultsToolbar.module.css";
 import { normalizeSort, sortResults } from "@/lib/results-sort";
 import ResultsCardSkeleton from "./ResultsCardSkeleton";
-import OtherBusinessesSection from "@/components/OtherBusinesses/OtherBusinessesSection";
 
 const INITIAL_RECENT_BUSINESS_LIMIT = 15;
 const EMPTY_ITEMS = [];
@@ -660,7 +659,7 @@ export default function ResultsExperience({
         const city = (item.city?.name || item.city || "").toLowerCase();
         const location = lastSearch.loc.replace(/,?\s+(?:TX|Texas)$/i, "").trim().toLowerCase();
         return (!lastSearch.q || text.includes(lastSearch.q.toLowerCase())) &&
-          (!location || city.includes(location) || item.city?.slug === location) &&
+          (!location || city.includes(location) || item.city?.slug === location || item.additionalCommunities?.some((name) => name.toLowerCase() === location || name.toLowerCase().replace(/\s+/g, "-") === location)) &&
           (!selectedCategory || item.categories?.some((category) => category.slug === selectedCategory)) &&
           (!jobsOnly || isBusinessHiring(item)) &&
           (!offersOnly || getActiveOffers(item.offerWindows, offerToday).length > 0);
@@ -1120,14 +1119,6 @@ export default function ResultsExperience({
 
               <ResultsPanel />
               <ResultsPagination className={toolbarStyles.mobilePagination} />
-
-              {urlParams.get("tab") !== "events" && urlParams.get("browse") !== "favorites" && urlParams.get("jobs") !== "1" && urlParams.get("offers") !== "1" ? (
-                <OtherBusinessesSection
-                  q={urlParams.get("q") || ""}
-                  loc={urlParams.get("loc") || ""}
-                  category={urlParams.get("category") || ""}
-                />
-              ) : null}
 
               <div className="results-trust-strip card-stack-effect">
                 <div className="results-trust-copy">

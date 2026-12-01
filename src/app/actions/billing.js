@@ -82,6 +82,7 @@ export async function createCheckoutSessionAction(formData) {
     const session = await createStripeCheckoutSession({
       user,
       plan,
+      offerCode: formData.get("offerCode")?.toString() || "",
     });
 
     if (!session.url) {
@@ -94,6 +95,9 @@ export async function createCheckoutSessionAction(formData) {
       throw error;
     }
 
+    if (error?.code === "MEMBERSHIP_OFFER_INVALID") {
+      redirectToBilling({ error: "offer_invalid", offerMessage: error.message });
+    }
     if (error?.code === "BILLING_MUTATION_IN_PROGRESS") {
       redirectToBilling({ error: "billing_change_in_progress" });
     }

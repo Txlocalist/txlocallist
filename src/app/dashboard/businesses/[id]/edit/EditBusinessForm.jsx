@@ -7,6 +7,8 @@ import { updateBusinessAction } from "@/app/actions/businesses";
 import { BusinessHoursEditor } from "../../BusinessHoursEditor";
 import BusinessTaxonomyFields from "../../BusinessTaxonomyFields";
 import BusinessOffersEditor from "../../BusinessOffersEditor";
+import BusinessOperationFields from "../../BusinessOperationFields";
+import { hasPhysicalBusinessLocation, normalizeBusinessOperations, getBusinessOperationTypes } from "@/lib/business-operations";
 import { normalizeBusinessOffers } from "@/lib/business-offers";
 import { createBusinessHoursFormState } from "@/lib/business-hours";
 import { PhotoUploader } from "@/components/PhotoUploader";
@@ -46,8 +48,10 @@ export function EditBusinessForm({ business, cities, categories, tags }) {
     socialLinks: Object.fromEntries(["facebook", "instagram", "linkedin", "tiktok", "youtube", "x"].map((platform) => [platform, business.socialLinks?.find((link) => link.platform === platform)?.url || ""])),
     cityId: business.cityId || "",
     address: business.address || "",
-    latitude: business.lat ?? "",
-    longitude: business.lng ?? "",
+    operationTypes: getBusinessOperationTypes(business),
+    calendarUrl: business.calendarUrl || "",
+    appointmentContact: business.appointmentContact || "",
+    additionalCommunities: (business.additionalCommunities || []).join(", "),
     hours: createBusinessHoursFormState(business.hours),
     categoryIds: business.categories?.map((bc) => bc.categoryId) || [],
     tagIds: business.tags
@@ -124,6 +128,7 @@ export function EditBusinessForm({ business, cities, categories, tags }) {
     setLoading(true);
     try {
       normalizeBusinessOffers(formData.offers);
+      normalizeBusinessOperations(formData);
       const result = await updateBusinessAction(business.id, {
         name: formData.name,
         description: formData.description,
@@ -133,8 +138,10 @@ export function EditBusinessForm({ business, cities, categories, tags }) {
         socialLinks: formData.socialLinks,
         cityId: formData.cityId,
         address: formData.address,
-        latitude: formData.latitude,
-        longitude: formData.longitude,
+        operationTypes: formData.operationTypes,
+        calendarUrl: formData.calendarUrl,
+        appointmentContact: formData.appointmentContact,
+        additionalCommunities: formData.additionalCommunities,
         hours: formData.hours,
         categoryIds: formData.categoryIds,
         tagIds: formData.tagIds,
@@ -260,7 +267,8 @@ export function EditBusinessForm({ business, cities, categories, tags }) {
           />
         </div>
 
-        <h3 style={{ marginTop: "2rem" }}>Location</h3>
+        <h3 style={{ marginTop: "2rem" }}>Location &amp; Service Area</h3>
+        <BusinessOperationFields values={formData} onChange={handleChange} />
 
         <div className={formStyles.formGroup}>
           <label htmlFor="cityId" className={formStyles.label}>
@@ -283,54 +291,23 @@ export function EditBusinessForm({ business, cities, categories, tags }) {
           </select>
         </div>
 
-        <div className={formStyles.formGroup}>
-          <label htmlFor="address" className={formStyles.label}>
-            Street Address (optional)
-          </label>
-          <input
-            type="text"
-            id="address"
-            name="address"
-            value={formData.address}
-            onChange={handleChange}
-            placeholder="123 Main Street"
-            className={formStyles.input}
-          />
-        </div>
-
-        <div className={formStyles.formRow}>
+        {hasPhysicalBusinessLocation(formData) && <>
           <div className={formStyles.formGroup}>
-            <label htmlFor="latitude" className={formStyles.label}>
-              Latitude (optional)
+            <label htmlFor="address" className={formStyles.label}>
+              Street Address (optional)
             </label>
             <input
-              type="number"
-              id="latitude"
-              name="latitude"
-              step="0.000001"
-              value={formData.latitude}
+              type="text"
+              id="address"
+              name="address"
+              value={formData.address}
               onChange={handleChange}
-              placeholder="30.2672"
+              placeholder="123 Main Street"
               className={formStyles.input}
             />
           </div>
 
-          <div className={formStyles.formGroup}>
-            <label htmlFor="longitude" className={formStyles.label}>
-              Longitude (optional)
-            </label>
-            <input
-              type="number"
-              id="longitude"
-              name="longitude"
-              step="0.000001"
-              value={formData.longitude}
-              onChange={handleChange}
-              placeholder="-97.7431"
-              className={formStyles.input}
-            />
-          </div>
-        </div>
+          </>}
 
         <BusinessHoursEditor
           hours={formData.hours}

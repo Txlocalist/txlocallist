@@ -1,11 +1,10 @@
 "use client";
 
 import { useActionState } from "react";
-import { useFormStatus } from "react-dom";
 
 import { createStaffAction } from "@/app/actions/auth";
 
-import styles from "../portal.module.css";
+import styles from "./staff-create.module.css";
 
 const INITIAL_STATE = {
   error: "",
@@ -13,8 +12,7 @@ const INITIAL_STATE = {
   success: "",
 };
 
-function SubmitButton() {
-  const { pending } = useFormStatus();
+function SubmitButton({ pending }) {
 
   return (
     <button type="submit" className={styles.submitButton} disabled={pending}>
@@ -24,7 +22,7 @@ function SubmitButton() {
 }
 
 export function StaffCreateForm() {
-  const [state, formAction] = useActionState(createStaffAction, INITIAL_STATE);
+  const [state, formAction, pending] = useActionState(createStaffAction, INITIAL_STATE);
 
   return (
     <form action={formAction} className={styles.form} noValidate>
@@ -42,19 +40,13 @@ export function StaffCreateForm() {
 
       <div className={styles.formGrid}>
         <div className={styles.field}>
-          <label htmlFor="staff-role" className={styles.label}>
+          <span id="staff-role-label" className={styles.label}>
             Staff role
-          </label>
-          <select
-            id="staff-role"
-            name="role"
-            defaultValue="MANAGER"
-            className={styles.input}
-            aria-describedby="staff-role-help"
-          >
-            <option value="MANAGER">Manager</option>
-            <option value="ADMIN">Admin</option>
-          </select>
+          </span>
+          <div className={styles.roleOptions} role="radiogroup" aria-labelledby="staff-role-label" aria-describedby="staff-role-help">
+            <label className={styles.roleOption}><input type="radio" name="role" value="MANAGER" defaultChecked /><span><strong>Manager</strong><small>Review listings and moderate content</small></span></label>
+            <label className={styles.roleOption}><input type="radio" name="role" value="ADMIN" /><span><strong>Admin</strong><small>Full access to users, staff and billing</small></span></label>
+          </div>
           <p id="staff-role-help" className={styles.formHelper}>
             Managers moderate content but cannot change roles, create staff, or manage billing.
           </p>
@@ -127,7 +119,7 @@ export function StaffCreateForm() {
         Public signup always creates a standard User account. Only Admins can create staff.
       </p>
 
-      <SubmitButton />
+      <SubmitButton pending={pending} />
     </form>
   );
 }

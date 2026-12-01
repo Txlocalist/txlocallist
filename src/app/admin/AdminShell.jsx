@@ -29,6 +29,7 @@ export async function AdminShell({ children, activeTab = "overview" }) {
     { id: "tags", label: "Tags", href: "/admin/tags", icon: "label" },
     ...(isAdmin
       ? [
+          { id: "contacts", label: "Manage Contacts", href: "/admin/contacts", icon: "contacts" },
           { id: "other-businesses", label: "Import Businesses", href: "/admin/other-businesses", icon: "upload_file" },
           { id: "business-categories", label: "Business Categories", href: "/admin/categories/business", icon: "storefront" },
           { id: "event-categories", label: "Event Categories", href: "/admin/categories/event", icon: "event" },
@@ -44,6 +45,7 @@ export async function AdminShell({ children, activeTab = "overview" }) {
     users: "Manage Users",
     tags: "Manage Tags",
     cities: "Manage Cities",
+    contacts: "Manage Contacts",
     "other-businesses": "Import Businesses",
     "business-categories": "Business Categories",
     "event-categories": "Event Categories",

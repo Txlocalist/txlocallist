@@ -1,3 +1,4 @@
+import { getBusinessCityWhere } from "@/lib/business-operations";
 import ResultsSort from "@/components/ResultsSort/ResultsSort";
 import { resultOrderBy } from "@/lib/results-sort";
 import { getPublicBusinessWhere } from "@/lib/listing-visibility";
@@ -6,7 +7,6 @@ import Link from "next/link";
 
 import { prisma } from "@/lib/prisma";
 import { Navbar, Footer, BusinessCard } from "@/components";
-import OtherBusinessesSection from "@/components/OtherBusinesses/OtherBusinessesSection";
 
 import styles from "./page.module.css";
 
@@ -57,14 +57,14 @@ export default async function CategoryPage({ params, searchParams }) {
 
   // Filter by city if provided
   const cityFilter = resolvedSearchParams?.city
-    ? { slug: resolvedSearchParams.city }
+    ? getBusinessCityWhere(resolvedSearchParams.city.replaceAll("-", " "))
     : undefined;
 
   const businesses = await prisma.business.findMany({
     where: {
       ...getPublicBusinessWhere(),
       categories: { some: { categoryId: category.id } },
-      city: cityFilter,
+      ...(cityFilter ? { AND: [cityFilter] } : {}),
     },
     include: {
       city: { select: { name: true, slug: true } },
@@ -106,8 +106,6 @@ export default async function CategoryPage({ params, searchParams }) {
             </Link>
           </section>
         )}
-
-        <OtherBusinessesSection category={categorySlug} citySlug={resolvedSearchParams?.city || ""} />
 
         {/* Breadcrumb */}
         <nav className={styles.breadcrumb}>

@@ -18,6 +18,7 @@ export default function BusinessContactActions({
   phone,
   website,
   businessName,
+  preview = false,
 }) {
   if (!phone && !website) return null;
   return (
@@ -26,7 +27,7 @@ export default function BusinessContactActions({
       aria-label={`Contact ${businessName}`}
     >
       {phone ? (
-        <a
+        <ContactLink preview={preview}
           href={`tel:${phone.replace(/[^+\d,;*#]/g, "")}`}
           className={styles.contactAction}
         >
@@ -38,10 +39,10 @@ export default function BusinessContactActions({
             <span>{phone}</span>
           </span>
           <FaArrowRight className={styles.contactArrow} aria-hidden="true" />
-        </a>
+        </ContactLink>
       ) : null}
       {website ? (
-        <a
+        <ContactLink preview={preview}
           href={website}
           className={styles.contactAction}
           target="_blank"
@@ -59,8 +60,12 @@ export default function BusinessContactActions({
             aria-hidden="true"
           />
           <span className={styles.srOnly}> (opens in a new tab)</span>
-        </a>
+        </ContactLink>
       ) : null}
     </nav>
   );
+}
+
+function ContactLink({ preview, children, className, ...props }) {
+  return preview ? <div className={className} aria-disabled="true">{children}</div> : <a className={className} {...props}>{children}</a>;
 }

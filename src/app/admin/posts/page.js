@@ -359,6 +359,7 @@ export default async function AdminPostsPage({ searchParams }) {
                   <div>
                     <p className={styles.businessName}>{business.name}</p>
                     <p className={styles.businessMeta}>{business.slug}</p>
+                    {isAdmin && !business.deletedAt && business.status !== "ARCHIVED" && <Link href={`/dashboard/businesses/${business.id}/edit`} className={styles.actionButton}>Edit Business Profile</Link>}
                   </div>
                 </div>
                 <div className={styles.tableCol} style={{ flex: 1 }} data-label="Owner">
@@ -455,6 +456,7 @@ export default async function AdminPostsPage({ searchParams }) {
                   <div className={styles.tableCol} style={{ flex: 2 }} data-label="Happening">
                     <div>
                       <p className={styles.businessName}>{event.title}</p>
+                      {isAdmin && !event.deletedAt && !["CANCELLED", "DENIED"].includes(event.status) && <Link href={`/dashboard/events/${event.id}/edit`} className={styles.actionButton}>Edit Happening</Link>}
                       <p className={styles.businessMeta}>{formatDate(event.createdAt)}</p>
                       <p className={styles.businessMeta}>
                         {event.postingMethod === "ONE_TIME"

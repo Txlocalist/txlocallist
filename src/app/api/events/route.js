@@ -17,10 +17,12 @@ export async function GET(request) {
   const page = Math.max(1, parseInt(searchParams.get("page"), 10) || 1);
   const sort = normalizeSort(searchParams.get("sort"), "upcoming", ["upcoming", "city"]);
   const q = searchParams.get("q")?.trim();
+  const businessId = searchParams.get("business")?.trim();
 
   try {
     const user = await getCurrentUser().catch(() => null);
     const where = getPublicEventWhere();
+    if (businessId) where.businessId = businessId;
     if (city) {
       const cityName = city.replace(/,?\s+(?:TX|Texas)$/i, "").trim();
       where.city = { contains: cityName, mode: "insensitive" };

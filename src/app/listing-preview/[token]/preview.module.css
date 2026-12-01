@@ -1,0 +1,29 @@
+.noticeWrap { max-width: 1100px; margin: 0 auto; padding: 1rem 1.5rem .5rem; }
+.banner { padding: 1.35rem 1.5rem; background: var(--panel); border: 1px solid var(--border); border-left: 4px solid var(--retro-red-ink); border-radius: var(--radius-lg); color: var(--foreground); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1.75rem; box-shadow: 0 4px 18px rgb(45 36 30 / .04); }
+.noticeCopy { min-width: 0; }
+.banner h2 { margin: .65rem 0 .5rem; font-family: var(--font-display), Georgia, serif; font-size: clamp(1.15rem, 2vw, 1.4rem); font-weight: 400; line-height: 1.3; }
+.previewStatus { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; font-size: .75rem; font-weight: 650; line-height: 1.4; }
+.previewStatus svg { width: .75rem; height: .75rem; color: var(--muted); }
+.previewStatus span { padding: .15rem .5rem; border: 1px solid var(--border); border-radius: var(--radius-pill); color: var(--muted); font-size: .7rem; }
+.noticeDescription { margin: 0; max-width: 70ch; font-size: .875rem; line-height: 1.65; color: var(--muted); }
+.noticeAction { display: grid; justify-items: start; }
+.claimedMessage { max-width: 26ch; font-size: .875rem; line-height: 1.6; }
+.claimedMessage a { color: var(--retro-red-ink); text-decoration: underline; text-underline-offset: 3px; }
+.cta { display: inline-flex; align-items: center; justify-content: center; gap: .8rem; min-height: 48px; width: fit-content; padding: 12px 20px; background: var(--retro-red-ink); color: #fffaf2; border: 1px solid var(--retro-red-ink); border-radius: var(--radius-pill); text-decoration: none; font: inherit; font-size: .875rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.cta svg { width: .8rem; height: .8rem; }
+.cta:focus-visible { outline: 3px solid var(--retro-brown); outline-offset: 4px; }
+.cta:hover { background: var(--retro-brown); border-color: var(--retro-brown); }
+.cta:active { transform: translateY(1px); }
+.cta:disabled { opacity: .65; cursor: wait; }
+@media (max-width: 768px) {
+  .noticeWrap { padding: .5rem 1rem; }
+  .banner { grid-template-columns: 1fr; gap: 1rem; padding: 1.1rem; }
+  .noticeAction, .noticeAction .cta { width: 100%; }
+  .noticeDescription { font-size: .825rem; }
+  .claimedMessage { max-width: none; }
+}
+.claimPage { max-width: 760px; margin: 48px auto; padding: 24px; color: #432e25; line-height: 1.7; }
+.claimForm { display: grid; gap: 22px; margin-top: 24px; }
+.claimForm label { display: flex; gap: 12px; align-items: flex-start; }
+.claimForm input { width: 22px; height: 22px; flex-shrink: 0; margin-top: 3px; accent-color: #286b67; }
+.unavailable { max-width: 760px; margin: 60px auto; padding: 24px; }

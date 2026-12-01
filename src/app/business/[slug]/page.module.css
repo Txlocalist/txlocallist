@@ -747,3 +747,72 @@
   .hiringApplyBtn { transition: none; }
   .hiringApplyBtn:hover { transform: none; }
 }
+.operationCard {
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid var(--retro-brown);
+  border-radius: 1rem;
+  background: var(--retro-cream, #fff8e8);
+  overflow-wrap: anywhere;
+}
+
+.operationContact {
+  margin: 1rem 0 0;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+.happeningsButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 44px;
+  padding: 0.7rem 1rem;
+  margin: 0.5rem 0 1rem;
+  border: var(--stroke-thin);
+  border-radius: var(--radius-pill);
+  background: var(--retro-yellow);
+  color: var(--retro-brown);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* Private previews keep the real listing structure; muted controls show its inactive state.
+   Business facts stay sharp and readable rather than blurring the entire page. */
+.previewContent { --preview-ink: #454340; --preview-muted: #64615d; --preview-surface: #e9e7e2; }
+.previewContent .heroImageWrap { border-color: #77736c; box-shadow: 5px 5px 0 #b2ada3; }
+.previewContent .heroImg { filter: grayscale(.85) saturate(.3); }
+.previewContent .heroOverlay { background: linear-gradient(to top, rgb(31 30 28 / .88), rgb(31 30 28 / .28) 50%, rgb(31 30 28 / .08)); }
+.previewContent .badgeCity { background: #e9e7e2; color: #454340; }
+.previewContent .heroTitle { font-size: clamp(1.8rem, 4vw, 3.25rem); }
+.previewCover {
+  position: absolute;
+  inset: 0;
+}
+.previewCover img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+.previewActionsWrap { flex-shrink: 0; }
+.liveActionsWrap { display: contents; }
+.previewActionsNote { display: flex; justify-content: flex-end; align-items: center; gap: .4rem; margin: .6rem 0 0; font-size: .7rem; color: #e1ded8; white-space: nowrap; }
+.previewActionsNote svg { width: .6rem; height: .6rem; }
+.previewContent .heroActions { gap: .5rem; }
+.previewContent button.heroShareBtn:disabled { width: 44px !important; min-width: 44px !important; height: 44px !important; border: 1px solid #a8a59e !important; color: #d0cdc7 !important; background: rgb(238 235 228 / .08) !important; backdrop-filter: none; transform: none !important; }
+.previewContent button.heroShareBtn svg { width: .9rem; height: .9rem; }
+.previewContent .contactActions, .previewContent .aboutCard, .previewContent .locationCard, .previewContent .operationCard { background: var(--preview-surface); border-color: #a6a197; box-shadow: 3px 3px 0 #b2ada3; }
+.previewContent .aboutTitle, .previewContent .locationTitle { color: var(--preview-ink); }
+.previewContent .aboutDesc, .previewContent .addressText { color: var(--preview-muted); }
+.previewContent .locationInfo { background: var(--preview-surface); }
+.previewContent .mapsBtn { background: #dedbd4; border-color: #a6a197; box-shadow: none; }
+.previewContent [aria-disabled=true], .previewContent button:disabled { cursor: not-allowed; }
+.previewContent .contactIcon { background: #d9d6cf; color: #77726b; }
+.previewContent .contactCopy strong, .previewContent .contactCopy > span, .previewContent .contactArrow { color: var(--preview-muted); }
+.previewContent [aria-disabled=true]:hover { transform: none; background-color: inherit; }
+.previewContent .directionsLink, .previewContent .mapsBtn, .previewContent .chip, .previewContent .chipTag { filter: grayscale(1); color: var(--preview-muted); }
+@media (max-width: 767px) {
+  .previewContent .heroImageWrap { height: 420px; }
+  .previewContent .heroOverlay { padding: 1.25rem; }
+  .previewContent .heroTitle { font-size: clamp(1.7rem, 6vw, 2.5rem); }
+  .previewActionsWrap { margin-left: auto; }
+}

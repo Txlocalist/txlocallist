@@ -172,6 +172,7 @@ function normalizeEvent(event, now = new Date()) {
 
   return {
     id: event.id,
+    businessId: event.businessId || event.business?.id || null,
     ...(event.creatorId ? { creatorId: event.creatorId } : {}),
     slug: event.id,
     title: event.title || "Untitled Event",
@@ -186,6 +187,7 @@ function normalizeEvent(event, now = new Date()) {
     venue: event.addressName || event.address || event.business?.name || "Local Venue",
     business: event.business
       ? {
+          id: event.businessId || event.business.id,
           name: event.business.name,
           slug: event.business.slug,
         }
@@ -221,6 +223,7 @@ export async function getPublishedEvents(userId = null) {
     orderBy: [{ startDate: "asc" }, { createdAt: "desc" }],
     select: {
       id: true,
+      businessId: true,
       title: true,
       createdAt: true,
       description: true,
@@ -355,13 +358,14 @@ export function getEventCategories(events) {
   ).sort((a, b) => a.localeCompare(b));
 }
 
-export function filterEvents(events, { query = "", location = "", category = "", date = "" } = {}) {
+export function filterEvents(events, { query = "", location = "", category = "", date = "", business = "" } = {}) {
   const queryValue = String(query || "").trim().toLowerCase();
   const locationValue = String(location || "").trim().toLowerCase();
   const categoryValue = String(category || "").trim().toLowerCase();
   const dateKeys = getDateWindowKeys(date);
 
   return events.filter((event) => {
+    if (business && event.businessId !== business) return false;
     if (queryValue) {
       const haystack = [
         event.title,

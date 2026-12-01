@@ -1,0 +1,8 @@
+.deleteButton { min-height: 44px; padding: 0.6rem 0.8rem; border: 2px solid var(--retro-red-ink); border-radius: 0.5rem; color: var(--retro-red-ink); background: white; font: inherit; font-weight: 700; cursor: pointer; }
+.dialog { width: min(32rem, calc(100% - 2rem)); margin: auto; padding: 1.5rem; border: var(--stroke-bold); border-radius: var(--radius-lg); color: var(--foreground); background: var(--background); }
+.dialog::backdrop { background: rgba(0,0,0,0.55); }
+.dialog h2 { font-size: 1.4rem; line-height: 1.4; margin: 0 0 1rem; }
+.dialog p { margin: 0 0 1rem; line-height: 1.5; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: flex-end; }
+.actions button { min-height: 44px; padding: 0.6rem 0.8rem; }
+.actions button:disabled { opacity: 0.6; cursor: wait; }

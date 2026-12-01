@@ -9,7 +9,9 @@ import {
 } from "react-icons/fa6";
 import { FaLink } from "react-icons/fa";
 import Link from "next/link";
+import { getBusinessHappeningsHref } from "@/lib/business-happenings";
 import styles from "./page.module.css";
+import { getBusinessOperationLabels, getBusinessOperationTypes, hasPhysicalBusinessLocation } from "@/lib/business-operations";
 
 const SOCIAL_ICONS = {
   instagram: FaInstagram,
@@ -35,35 +37,56 @@ export default function BusinessDetails({
   hiringRoles,
   hiringApplyHref,
   mapsUrl,
+  preview = false,
 }) {
+  const operationTypes = getBusinessOperationTypes(business);
+  const happeningsHref = getBusinessHappeningsHref(business.id);
   return (
     <section className={styles.bentoSection} aria-label="Business details">
       <div className={styles.bentoGrid}>
         <div className={styles.detailColumn}>
+          {(operationTypes.length > 0 || business.additionalCommunities?.length > 0) && (
+            <section className={styles.operationCard} aria-labelledby="operations-title">
+              <p className={styles.eyebrow}>Where &amp; how we work</p>
+              <h2 id="operations-title" className={styles.locationTitle}>
+                {getBusinessOperationLabels(business).join(", ") || "Service area"}
+              </h2>
+              {operationTypes.includes("MARKETS") && showContact && business.calendarUrl && (
+                <DetailAnchor preview={preview} href={business.calendarUrl} target="_blank" rel="noopener noreferrer" className={styles.directionsLink}>See my calendar <FaArrowRight aria-hidden="true" /></DetailAnchor>
+              )}
+              {operationTypes.includes("APPOINTMENT") && showContact && business.appointmentContact && (
+                <p className={styles.operationContact}>By appointment, contact: {business.appointmentContact}</p>
+              )}
+              {business.additionalCommunities?.length > 0 && (
+                <p className={styles.operationContact}><strong>Serves additional communities:</strong> {business.additionalCommunities.join(", ")}</p>
+              )}
+            </section>
+          )}
           {/* About card */}
-          <div className={styles.aboutCard}>
+          {(!preview || business.description || business.categories.length || business.tags.length) ? <div className={styles.aboutCard}>
             <h2 className={styles.aboutTitle}>About {business.name}</h2>
-            <p className={styles.aboutDesc}>{business.description}</p>
+            {business.description ? <p className={styles.aboutDesc}>{business.description}</p> : null}
+            {!preview && happeningsHref && <DetailLink preview={preview} href={happeningsHref} className={styles.happeningsButton}>NOW Happening <FaArrowRight aria-hidden="true" /></DetailLink>}
 
             {(business.categories.length > 0 || business.tags.length > 0) && (
               <div className={styles.chipRow}>
                 {business.categories.map((bc) => (
-                  <Link
+                  <DetailLink preview={preview}
                     key={bc.category.id}
                     href={`/categories/${bc.category.slug}`}
                     className={styles.chip}
                   >
                     {bc.category.name}
-                  </Link>
+                  </DetailLink>
                 ))}
                 {business.tags.map((bt) => (
-                  <Link
+                  <DetailLink preview={preview}
                     key={bt.tag.id}
                     href={`/results?q=${encodeURIComponent(bt.tag.name)}`}
                     className={styles.chipTag}
                   >
                     #{bt.tag.name}
-                  </Link>
+                  </DetailLink>
                 ))}
               </div>
             )}
@@ -88,12 +111,12 @@ export default function BusinessDetails({
                     This business hasn&apos;t upgraded yet. Know the owner?
                   </p>
                 </div>
-                <Link href="/about#pricing" className={styles.upgradeNudgeBtn}>
+                <DetailLink preview={preview} href="/about#pricing" className={styles.upgradeNudgeBtn}>
                   View Plans →
-                </Link>
+                </DetailLink>
               </div>
             )}
-          </div>
+          </div> : null}
 
           {business.isHiring && (
             <section
@@ -122,18 +145,19 @@ export default function BusinessDetails({
                   )}
                 </div>
 
-                <Link href={hiringApplyHref} className={styles.hiringApplyBtn}>
+                <DetailLink preview={preview} href={hiringApplyHref} className={styles.hiringApplyBtn}>
                   Join the crew <FaArrowRight aria-hidden="true" />
-                </Link>
+                </DetailLink>
               </div>
             </section>
           )}
         </div>
         <div className={styles.detailColumn}>
           {/* Hours + Social card (dark) */}
-          <div className={styles.hoursCard}>
+          {(!preview || hoursRows.length > 0) && <div className={styles.hoursCard}>
             <h3 className={styles.hoursTitle}>Service Hours</h3>
             <div className={styles.hoursList}>
+              {!hoursRows.length ? <p>Hours not provided</p> : null}
               {hoursRows.map((day) => (
                 <div key={day.dayOfWeek} className={styles.hoursRow}>
                   <span className={styles.hoursDay}>{day.label}</span>
@@ -150,7 +174,7 @@ export default function BusinessDetails({
                       SOCIAL_ICONS[link.platform?.toLowerCase()] ?? FaLink;
                     const label = getSocialLabel(link.platform);
                     return (
-                      <a
+                      <DetailAnchor preview={preview}
                         key={link.id}
                         href={link.url}
                         target="_blank"
@@ -160,14 +184,14 @@ export default function BusinessDetails({
                         title={label}
                       >
                         <Icon aria-hidden="true" focusable="false" />
-                      </a>
+                      </DetailAnchor>
                     );
                   })(),
                 )}
               </div>
             )}
-          </div>
-          {business.address ? (
+          </div>}
+          {business.address && hasPhysicalBusinessLocation(business) ? (
             <section>
               <div className={styles.locationCard}>
                 <div className={styles.locationInfo}>
@@ -191,25 +215,25 @@ export default function BusinessDetails({
                         {business.address},<br />
                         {business.city.name}, TX
                       </p>
-                      <a
+                      <DetailAnchor preview={preview}
                         href={mapsUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className={styles.directionsLink}
                       >
                         Get Directions
-                      </a>
+                      </DetailAnchor>
                     </div>
                   </div>
 
-                  <a
+                  <DetailAnchor preview={preview}
                     href={mapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className={styles.mapsBtn}
                   >
                     Open in Google Maps
-                  </a>
+                  </DetailAnchor>
                 </div>
               </div>
             </section>
@@ -218,4 +242,11 @@ export default function BusinessDetails({
       </div>
     </section>
   );
+}
+
+function DetailLink({ preview, children, className, ...props }) {
+  return preview ? <span className={className} aria-disabled="true">{children}</span> : <Link className={className} {...props}>{children}</Link>;
+}
+function DetailAnchor({ preview, children, className, ...props }) {
+  return preview ? <span className={className} aria-disabled="true">{children}</span> : <a className={className} {...props}>{children}</a>;
 }

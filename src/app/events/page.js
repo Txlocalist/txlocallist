@@ -1,30 +1,17 @@
-import EventsLanding from "./EventsLanding";
-import { getCurrentUser, getDashboardPath } from "@/lib/auth/session";
-import { getEventsPageData } from "@/lib/events";
-
-// Live event data — render per-request instead of prerendering at build,
-// where DATABASE_URL isn't available (see vercel build env warning).
-export const dynamic = "force-dynamic";
+import { redirect } from "next/navigation";
 
 export const metadata = {
   title: "Happenings | Texas Localist",
-  description: "Discover Texas happenings through the Texas Localist calendar.",
+  description: "Discover upcoming Texas happenings.",
 };
 
-export default async function EventsPage() {
-  const user = await getCurrentUser().catch(() => null);
-  const { allEvents, cities, categories } = await getEventsPageData(
-    {},
-    { userId: user?.id }
-  );
-
-  return (
-    <EventsLanding
-      events={allEvents}
-      cities={cities}
-      categories={categories}
-      isLoggedIn={Boolean(user)}
-      dashboardPath={user ? getDashboardPath(user.role) : "/dashboard"}
-    />
-  );
+export default async function EventsPage({ searchParams }) {
+  const params = await searchParams;
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params || {})) {
+    for (const item of Array.isArray(value) ? value : [value]) {
+      if (item != null) query.append(key, String(item));
+    }
+  }
+  redirect(`/events/results${query.size ? `?${query}` : ""}`);
 }

@@ -30,6 +30,7 @@ import { getPublicBusinessWhere } from "@/lib/listing-visibility";
 
 import { getCurrentUser } from "@/lib/auth/session";
 import { getBusinessSearchPageSize } from "@/lib/business-search";
+import { getBusinessCityWhere } from "@/lib/business-operations";
 import { getActiveOfferWhere, getOfferDateKey, OFFER_WINDOW_SELECT } from "@/lib/business-offers";
 import { prisma } from "@/lib/prisma";
 import { isMissingPrismaTableError } from "@/lib/prisma-errors";
@@ -89,13 +90,7 @@ export async function GET(request) {
 
       // Strip common state suffixes so "Austin, TX" resolves as "Austin".
       if (loc) {
-        const cityOnly = loc.replace(/,?\s+[a-zA-Z]{2}$/, "").trim();
-        where.city = {
-          OR: [
-            { slug: cityOnly.toLowerCase().replace(/\s+/g, "-") },
-            { name: { mode: "insensitive", contains: cityOnly } },
-          ],
-        };
+        where.AND = [getBusinessCityWhere(loc)];
       }
 
       if (q) {
@@ -116,7 +111,7 @@ export async function GET(request) {
 
       if (jobsOnly) {
         // Keep this OR separate from the keyword search OR above.
-        where.AND = [{
+        where.AND = [...(where.AND || []), {
           OR: [
             { isHiring: true },
             { jobs: { some: { status: "ACTIVE" } } },

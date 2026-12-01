@@ -1,0 +1,11 @@
+.checkoutForm {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  width: min(100%, 32rem);
+}
+.checkoutForm label { display: grid; gap: 0.5rem; width: 100%; font-weight: 700; }
+.checkoutForm input[type="text"] { display: block; width: 100%; min-width: 0; padding: 0.75rem; border: var(--stroke-thin); border-radius: 0.5rem; font: inherit; }
+.checkoutForm p { margin: 0; line-height: 1.55; font-size: 0.9rem; }
+.checkoutForm button { min-height: 44px; max-width: 100%; }

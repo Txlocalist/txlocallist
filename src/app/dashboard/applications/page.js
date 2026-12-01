@@ -1,4 +1,5 @@
 import ResultsSort from "@/components/ResultsSort/ResultsSort";
+import DeleteApplicationButton from "./DeleteApplicationButton";
 import { resultOrderBy, sortResults } from "@/lib/results-sort";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -149,7 +150,7 @@ export default async function ApplicationsPage({ searchParams }) {
                     </span>
                   </div>
 
-                  <div className={styles.tableCol} style={{ flex: 1.2 }}>
+                  <div className={styles.tableCol} style={{ flex: 1.2, flexDirection: "column", alignItems: "flex-start", gap: "0.5rem", minWidth: 0 }}>
                     {application.resumeUrl?.trim() ? (
                       <a
                         href={`/api/dashboard/applications/${application.id}/resume`}
@@ -169,6 +170,7 @@ export default async function ApplicationsPage({ searchParams }) {
                         View Resume
                       </button>
                     )}
+                    <DeleteApplicationButton id={application.id} name={`${application.firstName} ${application.lastName}`} />
                   </div>
                 </div>
               ))}

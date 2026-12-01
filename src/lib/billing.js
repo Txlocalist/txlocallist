@@ -1,3 +1,6 @@
+import { lockProspects } from "@/lib/prospect-store";
+import { activateClaimedProspects } from "@/lib/prospect-activation";
+import { validateMembershipOffer, recordMembershipOfferRedemption } from "@/lib/membership-promotions";
 import { prisma } from "@/lib/prisma";
 import {
   syncEffectiveAccessPlans,
@@ -184,7 +187,7 @@ async function syncUserStripeCustomer(customerId, ownerId) {
   });
 }
 
-export async function createStripeCheckoutSession({ user, plan }) {
+export async function createStripeCheckoutSession({ user, plan, offerCode = "" }) {
   if (!isStripeConfigured()) {
     throw new Error("Stripe is not configured.");
   }
@@ -222,9 +225,13 @@ export async function createStripeCheckoutSession({ user, plan }) {
   let session = null;
   try {
     const customerId = await ensureStripeCustomerForUser(user);
+    const offer = await validateMembershipOffer({ offerCode, userId: user.id, customerId, stripe });
+    const offerMetadata = offer ? { offerCode: offer.code, offerTrialDays: String(offer.trialDays) } : {};
     session = await stripe.checkout.sessions.create(
       {
         mode: "subscription",
+        payment_method_collection: "always",
+        ...(offer ? { payment_method_types: ["card"] } : {}),
         customer: customerId,
         client_reference_id: user.id,
         success_url: `${siteUrl}/dashboard/billing?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
@@ -237,13 +244,16 @@ export async function createStripeCheckoutSession({ user, plan }) {
           },
         ],
         metadata: {
+          ...offerMetadata,
           ownerId: user.id,
           planId: plan.id,
           scope: "account",
           billingMutationKey: operationKey,
         },
         subscription_data: {
+          ...(offer ? { trial_period_days: offer.trialDays, trial_settings: { end_behavior: { missing_payment_method: "cancel" } } } : {}),
           metadata: {
+            ...offerMetadata,
             ownerId: user.id,
             planId: plan.id,
             scope: "account",
@@ -426,6 +436,8 @@ async function upsertSubscriptionFromStripeSubscription(stripeSubscription) {
     : stripeSubscription.customer?.id ?? null;
 
   await prisma.$transaction(async (tx) => {
+    // Keep the same lock order as claims and contact deletion.
+    await lockProspects(tx);
     if (business) {
       await tx.subscription.upsert({
         where: {
@@ -454,6 +466,7 @@ async function upsertSubscriptionFromStripeSubscription(stripeSubscription) {
     }
 
     if (effectiveOwnerId && isAccountSubscription) {
+      await recordMembershipOfferRedemption(stripeSubscription, tx);
       await tx.user.update({
         where: { id: effectiveOwnerId },
         data: {
@@ -471,6 +484,7 @@ async function upsertSubscriptionFromStripeSubscription(stripeSubscription) {
 
     if (effectiveOwnerId) {
       await syncEffectiveAccessPlans(effectiveOwnerId, tx);
+      await activateClaimedProspects(effectiveOwnerId, tx);
     } else if (business) {
       await tx.business.update({
         where: { id: business.id },
@@ -614,7 +628,13 @@ export async function syncSubscriptionFromCheckoutSessionId(sessionId, expectedO
     ? await syncSubscriptionFromStripeSubscriptionId(session.subscription)
     : await upsertSubscriptionFromStripeSubscription(session.subscription);
 
-  if (synced) await releaseFenceFromStripeSession(session);
+  if (synced) {
+    if (session.metadata?.offerCode) {
+      const subscription = typeof session.subscription === "string" ? await stripe.subscriptions.retrieve(session.subscription) : session.subscription;
+      await recordMembershipOfferRedemption(subscription, prisma, session.id);
+    }
+    await releaseFenceFromStripeSession(session);
+  }
   return synced;
 }
 

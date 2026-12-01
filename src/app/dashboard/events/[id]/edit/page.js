@@ -28,7 +28,7 @@ export default async function EditEventPage({ params }) {
   const [event, businesses, access, cities, categories, tagOptions] = await Promise.all([
     prisma.event.findUnique({
       where: { id },
-      include: { tags: { select: { name: true } } },
+      include: { tags: { select: { name: true } }, business: { select: { id: true, name: true } } },
     }),
     prisma.business.findMany({
       where: { ownerId: session.user.id, status: "ACTIVE", deletedAt: null },
@@ -105,7 +105,7 @@ export default async function EditEventPage({ params }) {
 
       <div className={styles.card}>
         <CreateEventForm
-          businesses={businesses}
+          businesses={event.business && !businesses.some((business) => business.id === event.business.id) ? [event.business, ...businesses] : businesses}
           cities={cities}
           categories={categories}
           tagOptions={tagOptions}

@@ -7,6 +7,8 @@ import { createBusinessFromFormAction, publishBusinessAction } from "@/app/actio
 import { BusinessHoursEditor } from "../BusinessHoursEditor";
 import BusinessTaxonomyFields from "../BusinessTaxonomyFields";
 import BusinessOffersEditor from "../BusinessOffersEditor";
+import BusinessOperationFields from "../BusinessOperationFields";
+import { getBusinessOperationLabels, normalizeBusinessOperations, hasPhysicalBusinessLocation } from "@/lib/business-operations";
 import { normalizeBusinessOffers, getOfferStatus } from "@/lib/business-offers";
 import { PhotoUploader } from "@/components/PhotoUploader";
 import { MAX_BUSINESS_PHOTOS } from "@/lib/business-photos.mjs";
@@ -36,8 +38,10 @@ export function CreateBusinessForm({ cities, categories, tags }) {
     cityId: "",
     cityName: "",
     address: "",
-    latitude: "",
-    longitude: "",
+    operationTypes: [],
+    calendarUrl: "",
+    appointmentContact: "",
+    additionalCommunities: "",
     hours: createBusinessHoursFormState(),
     
     // Step 3: Categories and tags
@@ -106,10 +110,12 @@ export function CreateBusinessForm({ cities, categories, tags }) {
       }
     }
     if (step === 2) {
-      if (!formData.cityId && !formData.cityName.trim()) {
+      if ((!formData.cityId || formData.cityId === "other") && !formData.cityName.trim()) {
         setError("City is required");
         return false;
       }
+      try { normalizeBusinessOperations(formData); }
+      catch (error) { setError(error.message); return false; }
     }
     if (step === 3 && formData.isHiring) {
       const hasAtLeastOneRole = formData.hiringRoles.some((role) => role.trim().length > 0);
@@ -157,8 +163,10 @@ export function CreateBusinessForm({ cities, categories, tags }) {
         cityId: formData.cityId === "other" ? "" : formData.cityId,
         cityName: formData.cityName,
         address: formData.address,
-        latitude: formData.latitude ? parseFloat(formData.latitude) : null,
-        longitude: formData.longitude ? parseFloat(formData.longitude) : null,
+        operationTypes: formData.operationTypes,
+        calendarUrl: formData.calendarUrl,
+        appointmentContact: formData.appointmentContact,
+        additionalCommunities: formData.additionalCommunities,
         hours: formData.hours,
         categoryIds: formData.categoryIds,
         tagIds: formData.tagIds,
@@ -311,10 +319,12 @@ export function CreateBusinessForm({ cities, categories, tags }) {
       {/* Step 2: Location */}
       {step === 2 && (
         <div className={formStyles.step}>
-          <h2 className={formStyles.stepTitle}>Business Location</h2>
+          <h2 className={formStyles.stepTitle}>Location &amp; Service Area</h2>
           <p className={formStyles.stepDescription}>
-            Where is your business located?
+            Tell customers how and where to find your business.
           </p>
+
+          <BusinessOperationFields values={formData} onChange={handleChange} />
 
           <div className={formStyles.formGroup}>
             <label htmlFor="cityId" className={formStyles.label}>
@@ -339,54 +349,23 @@ export function CreateBusinessForm({ cities, categories, tags }) {
           </div>
           {formData.cityId === "other" ? <div className={formStyles.formGroup}><label htmlFor="cityName" className={formStyles.label}>Texas City *</label><input id="cityName" name="cityName" value={formData.cityName} onChange={handleChange} className={formStyles.input} required /></div> : null}
 
-          <div className={formStyles.formGroup}>
-            <label htmlFor="address" className={formStyles.label}>
-              Street Address (optional)
-            </label>
-            <input
-              type="text"
-              id="address"
-              name="address"
-              value={formData.address}
-              onChange={handleChange}
-              placeholder="123 Main Street"
-              className={formStyles.input}
-            />
-          </div>
-
-          <div className={formStyles.formRow}>
+          {hasPhysicalBusinessLocation(formData) && <>
             <div className={formStyles.formGroup}>
-              <label htmlFor="latitude" className={formStyles.label}>
-                Latitude (optional)
+              <label htmlFor="address" className={formStyles.label}>
+                Street Address (optional)
               </label>
               <input
-                type="number"
-                id="latitude"
-                name="latitude"
-                step="0.000001"
-                value={formData.latitude}
+                type="text"
+                id="address"
+                name="address"
+                value={formData.address}
                 onChange={handleChange}
-                placeholder="30.2672"
+                placeholder="123 Main Street"
                 className={formStyles.input}
               />
             </div>
 
-            <div className={formStyles.formGroup}>
-              <label htmlFor="longitude" className={formStyles.label}>
-                Longitude (optional)
-              </label>
-              <input
-                type="number"
-                id="longitude"
-                name="longitude"
-                step="0.000001"
-                value={formData.longitude}
-                onChange={handleChange}
-                placeholder="-97.7431"
-                className={formStyles.input}
-              />
-            </div>
-          </div>
+            </>}
 
           <BusinessHoursEditor
             hours={formData.hours}
@@ -503,11 +482,15 @@ export function CreateBusinessForm({ cities, categories, tags }) {
           </div>
 
           <div className={formStyles.reviewCard}>
-            <h3>Location</h3>
+            <h3>Location &amp; Service Area</h3>
+            {formData.operationTypes.length > 0 && <p>{getBusinessOperationLabels(formData).join(", ")}</p>}
             <p>
-              {cities.find((c) => c.id === formData.cityId)?.name}
+              {cities.find((c) => c.id === formData.cityId)?.name || formData.cityName}
             </p>
-            <p>{formData.address}</p>
+            {hasPhysicalBusinessLocation(formData) && <p>{formData.address}</p>}
+            {formData.operationTypes.includes("MARKETS") && formData.calendarUrl && <p>Calendar: {formData.calendarUrl}</p>}
+            {formData.operationTypes.includes("APPOINTMENT") && formData.appointmentContact && <p>Appointment contact: {formData.appointmentContact}</p>}
+            {formData.additionalCommunities && <p>Also serves: {formData.additionalCommunities}</p>}
           </div>
 
           <div className={formStyles.reviewCard}>

@@ -1,0 +1,23 @@
+.form { display: grid; gap: 1.25rem; color: var(--retro-brown); }
+.formGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+.field { display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
+.field:first-child { grid-column: 1 / -1; }
+.field:nth-child(2) { grid-column: 1 / -1; }
+.label { font-weight: 700; font-size: .9rem; }
+.input { width: 100%; min-height: 50px; padding: .75rem 1rem; background: #fffaf0; color: var(--retro-brown); border: 1.5px solid var(--retro-brown); border-radius: .6rem; font: inherit; }
+.input::placeholder { color: var(--muted); opacity: .8; }
+.input:focus-visible { outline: 3px solid var(--retro-orange); outline-offset: 2px; }
+.roleOptions { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.roleOption { display: flex; gap: .75rem; align-items: flex-start; padding: 1rem; background: #fffaf0; border: 1.5px solid var(--border); border-radius: .65rem; cursor: pointer; min-height: 80px; }
+.roleOption:has(input:checked) { border-color: var(--retro-brown); background: var(--background-panel); box-shadow: inset 0 0 0 1px var(--retro-brown); }
+.roleOption input { accent-color: var(--retro-brown); width: 18px; height: 18px; margin-top: 3px; flex-shrink: 0; }
+.roleOption small { display: block; line-height: 1.5; color: var(--muted); margin-top: .35rem; }
+.formHelper { margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.6; }
+.submitButton { justify-self: start; min-height: 48px; padding: .75rem 1.25rem; border: 1.5px solid var(--retro-brown); border-radius: .6rem; color: var(--background-light); background: var(--retro-brown); font: inherit; font-weight: 700; cursor: pointer; }
+.submitButton:hover { background: var(--retro-brown-soft); }
+.submitButton:disabled { opacity: .6; cursor: wait; }
+.submitButton:focus-visible, .roleOption:has(input:focus-visible) { outline: 3px solid var(--retro-orange); outline-offset: 3px; }
+.errorBanner, .fieldError, .successBanner { margin: 0; padding: .75rem; border: 1px solid currentColor; border-radius: .5rem; font-size: .85rem; line-height: 1.5; }
+.errorBanner, .fieldError { color: var(--retro-red-ink); background: #fff0e9; }
+.successBanner { color: #1e625b; background: #e8f3ee; }
+@media (max-width: 600px) { .formGrid, .roleOptions { grid-template-columns: 1fr; } .submitButton { width: 100%; } }

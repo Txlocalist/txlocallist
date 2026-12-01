@@ -50,6 +50,7 @@ export default async function BusinessesPage({ searchParams }) {
         city: true,
         plan: true,
         subscription: true,
+        importedProspect: { select: { activatedAt: true, contacts: { take: 1, select: { id: true } } } },
       },
       orderBy: resultOrderBy(params?.sort, { name: "sortName" }),
     });
@@ -177,6 +178,7 @@ export default async function BusinessesPage({ searchParams }) {
                     <p className={styles.businessMeta}>
                       {business.slug}
                     </p>
+                    {business.status === "DRAFT" && business.importedProspect && !business.importedProspect.activatedAt && business.importedProspect.contacts.length > 0 ? <Link href={`/dashboard/billing?claim=${business.id}`}>Awaiting subscription · Resume activation</Link> : null}
                   </div>
                 </div>
                 <div className={styles.tableCol} style={{ flex: 1 }}>
