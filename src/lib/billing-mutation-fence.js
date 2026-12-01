@@ -50,10 +50,10 @@ export function roleTransitionFenceKey(operationId) {
 }
 
 export async function acquireBillingMutationFence(
-  { userId, kind, operationKey, expiresAt },
+  { userId, kind, operationKey, expiresAt, required = false },
   db = prisma,
 ) {
-  if (!isBillingMutationFenceEnabled()) return null;
+  if (!required && !isBillingMutationFenceEnabled()) return null;
 
   await db.billingMutationFence.deleteMany({
     where: {
@@ -103,10 +103,10 @@ export async function claimRoleTransitionFence(
 }
 
 export async function attachStripeSessionToFence(
-  { userId, operationKey, stripeSessionId, expiresAt },
+  { userId, operationKey, stripeSessionId, expiresAt, required = false },
   db = prisma,
 ) {
-  if (!isBillingMutationFenceEnabled()) return false;
+  if (!required && !isBillingMutationFenceEnabled()) return false;
 
   const attached = await db.billingMutationFence.updateMany({
     where: { userId, operationKey },
@@ -131,10 +131,10 @@ export async function transferBillingMutationFence(
 }
 
 export async function releaseBillingMutationFence(
-  { userId, operationKey },
+  { userId, operationKey, required = false },
   db = prisma,
 ) {
-  if (!isBillingMutationFenceEnabled()) return false;
+  if (!required && !isBillingMutationFenceEnabled()) return false;
 
   const released = await db.billingMutationFence.deleteMany({
     where: { userId, operationKey },
@@ -143,10 +143,10 @@ export async function releaseBillingMutationFence(
 }
 
 export async function releaseStripeSessionFence(
-  { userId, operationKey, stripeSessionId },
+  { userId, operationKey, stripeSessionId, required = false },
   db = prisma,
 ) {
-  if (!isBillingMutationFenceEnabled()) return false;
+  if (!required && !isBillingMutationFenceEnabled()) return false;
   if (!userId || !operationKey || !stripeSessionId) return false;
 
   const released = await db.billingMutationFence.deleteMany({
@@ -161,6 +161,7 @@ export async function releaseFenceFromStripeSession(session, db = prisma) {
       userId: session?.metadata?.ownerId,
       operationKey: session?.metadata?.billingMutationKey,
       stripeSessionId: session?.id,
+      required: Boolean(session?.metadata?.setupId),
     },
     db,
   );

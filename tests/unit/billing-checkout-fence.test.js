@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 const mocks = vi.hoisted(() => {
   const billingMutationFence = {
     create: vi.fn(),
+    findUnique: vi.fn(),
     deleteMany: vi.fn(),
     updateMany: vi.fn(),
   };
@@ -14,14 +15,14 @@ const mocks = vi.hoisted(() => {
   };
   const stripe = {
     customers: { retrieve: vi.fn(), create: vi.fn() },
-    checkout: { sessions: { create: vi.fn(), expire: vi.fn() } },
+    checkout: { sessions: { create: vi.fn(), retrieve: vi.fn(), expire: vi.fn() } },
     billingPortal: { sessions: { create: vi.fn() } },
   };
   return { prisma, stripe, validatePrice: vi.fn() };
 });
 
 vi.mock("@/lib/prisma", () => ({ prisma: mocks.prisma }));
-vi.mock("@/lib/account-access", () => ({ syncEffectiveAccessPlans: vi.fn() }));
+vi.mock("@/lib/account-access", () => ({ syncEffectiveAccessPlans: vi.fn(), getAccountAccess: async () => ({ canStartCheckout: true }) }));
 vi.mock("@/lib/pricing", () => ({
   MEMBERSHIP_PRICE_CATALOG_KEY: "tx_localist_membership_monthly",
   MEMBERSHIP_PRODUCT_CATALOG_KEY: "tx_localist_membership",
@@ -117,6 +118,24 @@ describe("membership billing mutation fence", () => {
       where: expect.objectContaining({ userId: "user_1" }),
       data: expect.objectContaining({ stripeSessionId: "cs_1" }),
     });
+  });
+
+  test("ties a guided checkout to the saved listing and resumes the same open session", async () => {
+    vi.stubEnv("BILLING_MUTATION_FENCE_ENABLED", "false");
+    const setupId = "setup-example";
+    const first = await createStripeCheckoutSession({ user, plan, setupId });
+    const params = mocks.stripe.checkout.sessions.create.mock.calls[0][0];
+    expect(params.cancel_url).toBe("https://example.test/dashboard/get-started?listing=setup-example&canceled=1");
+    expect(params.success_url).toContain("session_id={CHECKOUT_SESSION_ID}&setup=setup-example");
+    expect(first.metadata.setupId).toBe(setupId);
+    mocks.prisma.billingMutationFence.findUnique.mockResolvedValue({
+      kind: "SUBSCRIPTION_CHECKOUT", stripeSessionId: first.id, expiresAt: new Date(Date.now() + 10000),
+    });
+    mocks.stripe.checkout.sessions.retrieve.mockResolvedValue({ ...first, status: "open", client_reference_id: user.id });
+    const resumed = await createStripeCheckoutSession({ user, plan, setupId });
+    expect(resumed.id).toBe(first.id);
+    expect(mocks.stripe.checkout.sessions.create).toHaveBeenCalledOnce();
+    expect(mocks.prisma.billingMutationFence.create).toHaveBeenCalledOnce();
   });
 
   test("does not call Stripe when another operation owns the account", async () => {

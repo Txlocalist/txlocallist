@@ -80,6 +80,7 @@ export async function DashboardLayout({ children, activeTab = "overview" }) {
       title: "Account",
       icon: "manage_accounts",
       items: [
+        { id: "owner-setup", label: "Business setup", href: "/dashboard/get-started", icon: "add_business" },
         { id: "billing", label: "Billing", href: "/dashboard/billing", icon: "payments" },
         { id: "settings", label: "Settings", href: "/dashboard/settings", icon: "settings" },
       ],
@@ -93,12 +94,13 @@ export async function DashboardLayout({ children, activeTab = "overview" }) {
   if (activeTab?.startsWith("businesses-") || activeTab === "applications") {
     openSections.add("Businesses");
   }
-  if (activeTab === "billing" || activeTab === "settings") {
+  if (activeTab === "owner-setup" || activeTab === "billing" || activeTab === "settings") {
     openSections.add("Account");
   }
 
   const sectionTitles = {
     overview: "Dashboard",
+    "owner-setup": "Business setup",
     applications: "Applications",
     "events-live": "My Happenings",
     "events-create": "Post Happening",

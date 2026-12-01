@@ -14,10 +14,6 @@ export default function ContactPage() {
       eyebrow="TX Localist // Contact"
       title="Let&apos;s talk."
       lede="Need help with a listing, have a general question, or want to report something that needs attention? Reach out and we&apos;ll point you to the right next step."
-      ctaTitle="Want to get listed instead?"
-      ctaCopy="If you already know you want your business in the directory, skip the inbox and start your listing."
-      ctaHref="/post-your-business"
-      ctaLabel="Start a Listing"
     >
       <div className={styles.sectionCard}>
         <h2 className={styles.sectionTitle}>General support</h2>

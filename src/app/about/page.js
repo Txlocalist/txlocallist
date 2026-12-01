@@ -2,7 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 
 import aboutBadgeImage from "@/app/assets/about-badge.webp";
-import danceHallImage from "@/app/assets/texas-dance-hall.webp";
 import { Footer, Navbar } from "@/components";
 import PricingCards from "@/components/PricingCards/PricingCards";
 
@@ -12,25 +11,6 @@ export const metadata = {
   title: "About | TX Localist",
   description: "Learn what TX Localist is building for Texas businesses and locals.",
 };
-
-const BELIEFS = [
-  {
-    icon: "storefront",
-    copy: "Local businesses deserve visibility without having to outspend giant chains.",
-  },
-  {
-    icon: "favorite",
-    copy: "Users should be able to browse, save, and return to places without feeling tracked.",
-  },
-  {
-    icon: "travel_explore",
-    copy: "Directory pages should be useful the first time you land on them, not cluttered with junk.",
-  },
-  {
-    icon: "location_city",
-    copy: "Texas has distinct cities, neighborhoods, and scenes, and discovery should reflect that.",
-  },
-];
 
 export default function AboutPage() {
   return (
@@ -107,83 +87,23 @@ export default function AboutPage() {
           <span>★</span>
         </div>
 
-        <section className={styles.beliefsSection} aria-labelledby="beliefs-title">
-          <div className={styles.beliefsInner}>
-            <div className={styles.beliefsHeader}>
-              <h2 id="beliefs-title">What we believe</h2>
-            </div>
-
-            <ul className={styles.beliefList}>
-              {BELIEFS.map((belief) => (
-                <li key={belief.copy} className={styles.beliefItem}>
-                  <span
-                    className={`material-icons ${styles.beliefIcon}`}
-                    aria-hidden="true"
-                  >
-                    {belief.icon}
-                  </span>
-                  <span>{belief.copy}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
         <section className={styles.pricingSection} aria-labelledby="about-pricing-title">
           <div className={styles.pricingHeader}>
             <p>Simple, honest pricing</p>
             <h2 id="about-pricing-title">Keep it Real. Keep it Local. Keep it Texas.</h2>
           </div>
-          <PricingCards />
+          <PricingCards about />
         </section>
 
         <section className={styles.nextSection} aria-labelledby="next-title">
-          <div className={styles.nextInner}>
-            <div className={styles.nextMedia}>
-              <Image
-                src={danceHallImage}
-                alt="A glowing Texas dance hall sign beside the state flag at dusk"
-                fill
-                sizes="(max-width: 760px) calc(100vw - 40px), 480px"
-                className={styles.nextImage}
-              />
-            </div>
-
-            <div className={styles.nextCopy}>
-              <h2 id="next-title">What&apos;s next</h2>
-              <p>
-                We&apos;re continuing to expand local search, happenings, saved places, business profile
-                depth, and owner tools so people can find what&apos;s nearby faster and businesses can
-                keep their information current.
-              </p>
-              <p>
-                Want to follow along or reach out directly? Visit the{" "}
-                <Link href="/contact" className={styles.inlineLink}>
-                  contact page
-                </Link>
-                .
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <section className={styles.ctaSection} aria-labelledby="about-cta-title">
-          <div className={styles.ctaCard}>
-            <div className={styles.ctaCopy}>
-              <p className={styles.ctaEyebrow}>Keep it local</p>
-              <h2 id="about-cta-title">Ready to list your business?</h2>
-              <p>
-                Create your listing, add your photos and hours, and start showing up for nearby
-                locals searching for something real.
-              </p>
-            </div>
-
-            <Link href="/post-your-business" className={styles.ctaButton}>
-              <span>Add Your Listing</span>
-              <span className={`material-icons ${styles.buttonIcon}`} aria-hidden="true">
-                arrow_forward
-              </span>
-            </Link>
+          <div className={styles.nextCopy}>
+            <h2 id="next-title">What’s Next?</h2>
+            <ol>
+              <li>Create your business profile.</li>
+              <li>Submit it for approval.</li>
+              <li>Check your approval status in your dashboard. If your listing needs changes, <Link href="/contact">contact TX Localist</Link> for details.</li>
+              <li>Once approved, add events to the community calendar and special offers to your business profile.</li>
+            </ol>
           </div>
         </section>
       </main>

@@ -31,7 +31,7 @@ const plans = [
   },
 ];
 
-export default function PricingCards() {
+export default function PricingCards({ about = false }) {
   return (
     <div className={styles.plans}>
       {plans.map((plan) => (
@@ -41,17 +41,17 @@ export default function PricingCards() {
         >
           {plan.featured ? <span className={styles.badge}>For Local Businesses</span> : null}
           <h2>{plan.name}</h2>
-          <p className={styles.price}>
+          {(!about || plan.featured) && <p className={styles.price}>
             {plan.price} <span>{plan.cadence}</span>
-          </p>
-          <p className={styles.description}>{plan.description}</p>
+          </p>}
+          <p className={styles.description}>{about && !plan.featured ? "Search the directory without signing in. To like businesses and save your favorites, create a free personal account. It’s quick and easy." : plan.description}</p>
           <ul>
             {plan.features.map((feature) => (
               <li key={feature}>{feature}</li>
             ))}
           </ul>
-          <Link href={plan.href} className={styles.cta}>
-            {plan.cta}
+          <Link href={about && plan.featured ? "/signup?intent=owner" : plan.href} className={styles.cta}>
+            {about && plan.featured ? "Get Started" : plan.cta}
           </Link>
         </article>
       ))}

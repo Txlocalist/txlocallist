@@ -192,6 +192,9 @@ export async function signUpAction(_prevState, formData) {
       },
     });
   } catch (error) {
+    if (error?.code === "P2002") {
+      return buildErrorState("An account already exists for that email.", { email: "Log in to continue with your listing or account." });
+    }
     if (!isMissingPrismaTableError(error)) {
       throw error;
     }
@@ -214,7 +217,7 @@ export async function signUpAction(_prevState, formData) {
   }
 
   if (intent === "owner") {
-    redirect("/dashboard/billing");
+    redirect("/dashboard/get-started");
   }
 
   redirect(getDashboardPath(user.role));

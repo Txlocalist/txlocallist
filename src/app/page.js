@@ -6,9 +6,9 @@ import { getTopRatedLocals } from "@/lib/top-rated-locals";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Texas Localist | Find What's Nearby. Fast.",
+  title: "Texas Localist | What are you looking for?",
   description:
-    "The no-nonsense directory for the Lone Star State. No ads. No tracking. Just Texas.",
+    "No pop-up ads. Just Texas.",
 };
 
 export default async function Home({ searchParams }) {
@@ -20,5 +20,5 @@ export default async function Home({ searchParams }) {
 
   const topRatedLocals = await getTopRatedLocals();
 
-  return <LandingPageTemplate homepageQuickLinks topRatedLocals={topRatedLocals} />;
+  return <LandingPageTemplate homepageQuickLinks topRatedLocals={topRatedLocals} businessHeadingIntro="What are you" businessAccent="looking" businessUnderline="for?" />;
 }

@@ -3,6 +3,7 @@ import { activateClaimedProspects } from "@/lib/prospect-activation";
 import { validateMembershipOffer, recordMembershipOfferRedemption } from "@/lib/membership-promotions";
 import { prisma } from "@/lib/prisma";
 import {
+  getAccountAccess,
   syncEffectiveAccessPlans,
 } from "@/lib/account-access";
 import {
@@ -187,7 +188,7 @@ async function syncUserStripeCustomer(customerId, ownerId) {
   });
 }
 
-export async function createStripeCheckoutSession({ user, plan, offerCode = "" }) {
+export async function createStripeCheckoutSession({ user, plan, offerCode = "", setupId }) {
   if (!isStripeConfigured()) {
     throw new Error("Stripe is not configured.");
   }
@@ -208,6 +209,17 @@ export async function createStripeCheckoutSession({ user, plan, offerCode = "" }
 
   const stripe = getStripe();
   const siteUrl = getSiteUrl();
+  if (setupId) {
+    const fence = await prisma.billingMutationFence.findUnique({ where: { userId: user.id } });
+    if (fence?.kind === BILLING_MUTATION_KIND.CHECKOUT && fence.stripeSessionId && fence.expiresAt > new Date()) {
+      const open = await stripe.checkout.sessions.retrieve(fence.stripeSessionId);
+      if (open.status === "open" && open.url && open.client_reference_id === user.id &&
+          open.metadata?.ownerId === user.id && open.metadata?.setupId === setupId &&
+          open.metadata?.planId === plan.id && (open.metadata?.offerCode || "") === offerCode.trim().toUpperCase()) return open;
+    }
+  }
+  const required = Boolean(setupId);
+  const setupMetadata = setupId ? { setupId } : {};
   const operationKey = newBillingMutationKey("subscription-checkout");
   const checkoutExpiresAt = Math.floor(Date.now() / 1000) + MEMBERSHIP_CHECKOUT_SECONDS;
   const fenceExpiresAt = checkoutFenceExpiresAt(checkoutExpiresAt);
@@ -216,6 +228,7 @@ export async function createStripeCheckoutSession({ user, plan, offerCode = "" }
     {
       userId: user.id,
       kind: BILLING_MUTATION_KIND.CHECKOUT,
+      required,
       operationKey,
       expiresAt: fenceExpiresAt,
     },
@@ -224,6 +237,9 @@ export async function createStripeCheckoutSession({ user, plan, offerCode = "" }
 
   let session = null;
   try {
+    if (setupId && !(await getAccountAccess(user.id))?.canStartCheckout) {
+      throw Object.assign(new Error("Membership status changed. Refresh to continue."), { code: "BILLING_MUTATION_IN_PROGRESS" });
+    }
     const customerId = await ensureStripeCustomerForUser(user);
     const offer = await validateMembershipOffer({ offerCode, userId: user.id, customerId, stripe });
     const offerMetadata = offer ? { offerCode: offer.code, offerTrialDays: String(offer.trialDays) } : {};
@@ -234,8 +250,8 @@ export async function createStripeCheckoutSession({ user, plan, offerCode = "" }
         ...(offer ? { payment_method_types: ["card"] } : {}),
         customer: customerId,
         client_reference_id: user.id,
-        success_url: `${siteUrl}/dashboard/billing?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: `${siteUrl}/dashboard/billing?checkout=canceled`,
+        success_url: `${siteUrl}/dashboard/billing?checkout=success&session_id={CHECKOUT_SESSION_ID}` + (setupId ? "&setup=" + encodeURIComponent(setupId) : ""),
+        cancel_url: setupId ? siteUrl + "/dashboard/get-started?listing=" + encodeURIComponent(setupId) + "&canceled=1" : `${siteUrl}/dashboard/billing?checkout=canceled`,
         expires_at: checkoutExpiresAt,
         line_items: [
           {
@@ -244,7 +260,7 @@ export async function createStripeCheckoutSession({ user, plan, offerCode = "" }
           },
         ],
         metadata: {
-          ...offerMetadata,
+          ...setupMetadata, ...offerMetadata,
           ownerId: user.id,
           planId: plan.id,
           scope: "account",
@@ -253,7 +269,7 @@ export async function createStripeCheckoutSession({ user, plan, offerCode = "" }
         subscription_data: {
           ...(offer ? { trial_period_days: offer.trialDays, trial_settings: { end_behavior: { missing_payment_method: "cancel" } } } : {}),
           metadata: {
-            ...offerMetadata,
+            ...setupMetadata, ...offerMetadata,
             ownerId: user.id,
             planId: plan.id,
             scope: "account",
@@ -268,19 +284,20 @@ export async function createStripeCheckoutSession({ user, plan, offerCode = "" }
       userId: user.id,
       operationKey,
       stripeSessionId: session.id,
+      required,
       expiresAt: checkoutFenceExpiresAt(session.expires_at ?? checkoutExpiresAt),
     });
     return session;
   } catch (error) {
     if (!session) {
-      await releaseBillingMutationFence({ userId: user.id, operationKey })
+      await releaseBillingMutationFence({ userId: user.id, operationKey, required })
         .catch(() => null);
     } else {
       const expired = await stripe.checkout.sessions.expire(session.id)
         .then(() => true)
         .catch(() => false);
       if (expired) {
-        await releaseBillingMutationFence({ userId: user.id, operationKey })
+        await releaseBillingMutationFence({ userId: user.id, operationKey, required })
           .catch(() => null);
       }
     }
@@ -646,6 +663,7 @@ export async function handleStripeSubscriptionWebhook(stripeSubscription, eventI
     await releaseBillingMutationFence({
       userId: stripeSubscription.metadata.ownerId,
       operationKey: stripeSubscription.metadata.billingMutationKey,
+      required: Boolean(stripeSubscription.metadata.setupId),
     });
   }
   return synced;

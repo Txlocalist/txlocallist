@@ -96,10 +96,10 @@ export default async function BusinessesPage({ searchParams }) {
         </div>
         <div className={styles.pageActions}>
           <Link
-            href={canCreateListing ? "/dashboard/businesses/new" : "/dashboard/billing"}
+            href={canCreateListing ? "/dashboard/businesses/new" : "/dashboard/get-started"}
             className={styles.createButton}
           >
-            {canCreateListing ? "+ Create Business" : "Upgrade Account"}
+            {canCreateListing ? "+ Create Business" : "Business setup"}
           </Link>
         </div>
       </div>
@@ -178,7 +178,7 @@ export default async function BusinessesPage({ searchParams }) {
                     <p className={styles.businessMeta}>
                       {business.slug}
                     </p>
-                    {business.status === "DRAFT" && business.importedProspect && !business.importedProspect.activatedAt && business.importedProspect.contacts.length > 0 ? <Link href={`/dashboard/billing?claim=${business.id}`}>Awaiting subscription · Resume activation</Link> : null}
+                    {business.status === "DRAFT" && business.importedProspect && !business.importedProspect.activatedAt && business.importedProspect.contacts.length > 0 ? <Link href={`/dashboard/get-started?listing=${business.id}`}>Awaiting subscription · Resume activation</Link> : null}
                   </div>
                 </div>
                 <div className={styles.tableCol} style={{ flex: 1 }}>
@@ -236,13 +236,13 @@ export default async function BusinessesPage({ searchParams }) {
               ? "Try selecting a different status filter"
               : canCreateListing
                 ? "Create your first listing to get started"
-                : "Upgrade your account in billing before creating your first listing."}
+                : "Save your business details, then choose your membership."}
           </p>
           <Link
-            href={canCreateListing ? "/dashboard/businesses/new" : "/dashboard/billing"}
+            href={canCreateListing ? "/dashboard/businesses/new" : "/dashboard/get-started"}
             className={styles.emptyStateAction}
           >
-            {canCreateListing ? "Create Listing" : "Upgrade Account"}
+            {canCreateListing ? "Create Listing" : "Business setup"}
           </Link>
         </div>
       )}

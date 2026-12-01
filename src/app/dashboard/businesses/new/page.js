@@ -32,31 +32,7 @@ export default async function NewBusinessPage() {
   }
 
   if (!billingState?.hasCreatorAccess) {
-    return (
-      <DashboardLayout activeTab="businesses-create">
-        <div className={styles.pageHeader}>
-          <div>
-            <h1 className={styles.pageTitle}>Create a New Listing</h1>
-            <p className={styles.pageSubtitle}>
-              Listing creation unlocks with paid, Complimentary, or staff creator access.
-            </p>
-          </div>
-        </div>
-
-        <div className={styles.card}>
-          <div className={styles.emptyState}>
-            <h2 className={styles.emptyStateTitle}>Creator Access Required</h2>
-            <p className={styles.emptyStateDescription}>
-              This account is currently on the free tier. Upgrade in billing first, then come back
-              here to create your listing.
-            </p>
-            <a href="/dashboard/billing" className={styles.emptyStateAction}>
-              Upgrade Account
-            </a>
-          </div>
-        </div>
-      </DashboardLayout>
-    );
+    redirect("/dashboard/get-started");
   }
 
   let cities = [];

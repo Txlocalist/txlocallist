@@ -248,7 +248,7 @@ function timeBucket(event, dateKey) {
 
 function Logo({ mobile = false }) {
   return (
-    <Link href="/events" className={mobile ? "brand-image mobile" : "brand-image"} aria-label="Texas Localist happenings">
+    <Link href="/" className={mobile ? "brand-image mobile" : "brand-image"} aria-label="TX Localist home">
       <Image src="/Dark-mode-logo.svg" alt="Texas Localist" width={mobile ? 170 : 224} height={mobile ? 82 : 108} priority />
     </Link>
   );

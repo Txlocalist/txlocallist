@@ -30,10 +30,7 @@ export default function PricingPage() {
         </section>
 
         <section className={styles.note} aria-labelledby="pricing-note-title">
-          <h2 id="pricing-note-title">A clear, local-first approach</h2>
-          <p>
-            Business memberships are month to month.
-          </p>
+          <h2 id="pricing-note-title">No complicated relationships: Business listings are month to month.</h2>
         </section>
       </main>
 

@@ -225,7 +225,7 @@ export default function HomeExperience({
   businessHeadingIntro = "Find what's",
   businessAccent = "Local.",
   businessUnderline = "Fast.",
-  businessTagline = "The no-nonsense directory for the Lone Star State. No ads. No tracking. Just Texas.",
+  businessTagline = "No pop-up ads. Just Texas.",
 }) {
   const [activeType, setActiveType] = useState(initialType);
   const isEvents = visibleTypes.includes("events") && activeType === "events";
@@ -442,8 +442,8 @@ export default function HomeExperience({
       <section className={styles.ctaSection} aria-labelledby="cta-heading">
         <div className={styles.ctaContainer}>
           <h2 id="cta-heading" className={styles.ctaTitle}>
-            {isEvents ? "Find the " : "Skip the "}
-            <span className={styles.ctaAccent}>{isEvents ? "Night." : "Noise."}</span>
+            {isEvents ? "Find the " : "Skip the influencer "}
+            <span className={styles.ctaAccent}>{isEvents ? "Night." : "noise."}</span>
           </h2>
           <p className={styles.ctaTagline}>
             {isEvents ? "Happenings worth leaving the house for." : "No ads. No nonsense. Just local."}

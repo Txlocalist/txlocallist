@@ -14,5 +14,5 @@ export async function claimProspectAction(_previous, formData) {
   try { result = await claimBusinessProspect(token, user); }
   catch (error) { if (error.status) return { error: error.message }; console.error("[prospect-claim] Claim failed"); return { error: "We couldn't complete this claim. Please try again." }; }
   revalidatePath("/", "layout");
-  redirect(result.liveUrl || `/dashboard/billing?claim=${encodeURIComponent(result.businessId)}`);
+  redirect(result.liveUrl || `/dashboard/get-started?listing=${encodeURIComponent(result.businessId)}`);
 }

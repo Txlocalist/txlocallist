@@ -10,7 +10,7 @@ export const metadata = {
 };
 
 // Signup also sends existing account holders straight to billing.
-const ACCOUNT_SETUP = "/signup?intent=owner&next=%2Fdashboard%2Fbilling";
+const ACCOUNT_SETUP = "/signup?intent=owner";
 
 const BENEFITS = [
   { title: "Increase Your Local Visibility", description: "Help people in your area discover your business when they are actively looking for the products and services you provide." },
@@ -49,10 +49,10 @@ const FAQS = [
   { question: "What information can I add to my profile?", answer: "Your available profile features may include your business description, contact information, website, hours, photos, services, categories, social links, and other relevant business details." },
   { question: "Can I update my profile later?", answer: "Yes. You can sign in to your account to manage and update your business information as needed." },
   { question: "How long does it take to create a profile?", answer: "You can begin by registering your account and adding your essential business information. Additional details can be added to make your profile more complete." },
-  { question: "Where does the “Advertise My Business” button take me?", answer: "It takes you directly to Account Setup, where you can register and begin creating your business profile." },
+  { question: "Where does the “Get Started” button take me?", answer: "It takes you directly to Account Setup, where you can register and begin creating your business profile." },
 ];
 
-function AdvertiseButton({ children = "Advertise My Business" }) {
+function AdvertiseButton({ children = "Get Started" }) {
   return <Link href={ACCOUNT_SETUP} className={styles.primaryButton}>{children}<span className={`material-icons ${styles.buttonIcon}`} aria-hidden="true">arrow_forward</span></Link>;
 }
 
@@ -72,7 +72,7 @@ export default function PostYourBusinessPage() {
             <p className={styles.heroSubtitle}>Earn more local customers in your community with a full business profile on The Texas Localist.</p>
             <div className={styles.actions}>
               <AdvertiseButton />
-              <Link href="/pricing" className={styles.secondaryButton}>View Pricing</Link>
+
             </div>
           </div>
           <div className={styles.heroMedia} aria-hidden="true">
@@ -95,7 +95,7 @@ export default function PostYourBusinessPage() {
             <div className={styles.priceRule} aria-hidden="true">★</div>
             <p className={styles.priceDescription}>Register an account and create a full business profile to give local customers another reason to choose you.</p>
             <AdvertiseButton />
-            <Link href="/pricing" className={styles.textLink}>View pricing details</Link>
+
           </aside>
         </section>
         <SectionRule />
@@ -132,7 +132,7 @@ export default function PostYourBusinessPage() {
             <h2 id="community-title">Buy Local and Support the Community</h2>
             <p>The Texas Localist is built around a simple idea: Make it easier for Texans to discover and support businesses in their own communities.</p>
             <p>When you advertise your business, you’re not just creating another online listing. You’re giving local customers another way to find, learn about, and connect with you.</p>
-            <AdvertiseButton>Join The Texas Localist</AdvertiseButton>
+            <AdvertiseButton />
           </div>
         </section>
         <section className={styles.testimonialsSection} aria-labelledby="testimonials-title">
@@ -151,7 +151,7 @@ export default function PostYourBusinessPage() {
         </section>
         <section className={styles.ctaSection} aria-labelledby="advertise-cta-title">
           <h2 id="advertise-cta-title">Advertise your business on The Texas Localist today.</h2>
-          <div className={styles.actions}><AdvertiseButton /><Link href="/pricing" className={styles.secondaryButton}>View Pricing</Link></div>
+          <div className={styles.actions}><AdvertiseButton /></div>
         </section>
       </main>
       <Footer compact />

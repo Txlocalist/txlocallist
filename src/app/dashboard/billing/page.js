@@ -168,7 +168,11 @@ export default async function BillingPage({ searchParams }) {
     schemaNotice = phase3SchemaMessage;
   }
 
+  if (params.checkout === "success" && businesses.some(b => b.id === params.setup && !b.deletedAt)) {
+    redirect("/dashboard/get-started?listing=" + encodeURIComponent(params.setup) + (billingState?.hasCreatorAccess ? "" : "&processing=1"));
+  }
   const pendingClaim = businesses.find((business) => business.id === params.claim && business.status === "DRAFT" && business.importedProspect && !business.importedProspect.activatedAt && business.importedProspect.contacts.length > 0);
+  if (pendingClaim) redirect("/dashboard/get-started?listing=" + encodeURIComponent(pendingClaim.id));
   const paidPlan = plans.find((plan) => plan.slug === "starter") ?? null;
   const unconfiguredPlans = paidPlan && !paidPlan.stripePriceId ? [paidPlan] : [];
   const hasPaidAccess = Boolean(billingState?.hasPaidAccess);
@@ -209,7 +213,6 @@ export default async function BillingPage({ searchParams }) {
         </div>
       </div>
 
-      {pendingClaim ? <div className={styles.noticeBanner} role="status"><h2 className={styles.noticeTitle}>{pendingClaim.name} is saved to your account</h2><p className={styles.noticeDescription}>Your listing stays private until your membership is active. Complete checkout below to make it live.</p></div> : null}
       <div className={styles.card}>
         <div className={styles.cardHeader}>
           <div>

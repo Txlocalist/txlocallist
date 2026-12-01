@@ -4,6 +4,7 @@ import { isRedirectError } from "next/dist/client/components/redirect-error";
 import { redirect } from "next/navigation";
 
 import { requireUser } from "@/lib/auth/session";
+import { currentSetupId, findSetupListing } from "@/lib/owner-setup";
 import { getAccountAccess } from "@/lib/account-access";
 import {
   createStripeCheckoutSession,
@@ -49,8 +50,18 @@ export async function createCheckoutSessionAction(formData) {
   const user = await requireBillingUserContext();
   const planId = formData.get("planId")?.toString().trim();
 
+  const setupId = formData.get("setupId")?.toString();
+  if (setupId) {
+    const listing = await findSetupListing(user.id, setupId);
+    if (!listing || (setupId !== await currentSetupId(user.id) && !listing.importedProspect)) redirect("/dashboard/get-started");
+    if (listing.status !== "DRAFT") redirect("/dashboard/get-started?listing=" + encodeURIComponent(setupId));
+  }
+  function checkoutError(params) {
+    if (setupId) redirect("/dashboard/get-started?" + new URLSearchParams({ listing: setupId, ...params }));
+    redirectToBilling(params);
+  }
   if (!planId) {
-    redirectToBilling({ error: "missing_selection" });
+    checkoutError({ error: "missing_selection" });
   }
 
   const [billingState, plan] = await Promise.all([
@@ -60,28 +71,30 @@ export async function createCheckoutSessionAction(formData) {
     }),
   ]).catch((error) => {
     if (isMissingPrismaTableError(error)) {
-      redirectToBilling({ error: "schema_update_required" });
+      checkoutError({ error: "schema_update_required" });
     }
 
     throw error;
   });
 
   if (!plan || plan.slug !== "starter") {
-    redirectToBilling({ error: "invalid_plan" });
+    checkoutError({ error: "invalid_plan" });
   }
 
   if (!billingState) {
     redirect("/login");
   }
 
+  if (setupId && billingState.hasCreatorAccess) redirect("/dashboard/get-started?listing=" + encodeURIComponent(setupId));
   if (!billingState.canStartCheckout) {
-    redirectToBilling({ error: "manage_existing_subscription" });
+    checkoutError({ error: "manage_existing_subscription" });
   }
 
   try {
     const session = await createStripeCheckoutSession({
       user,
       plan,
+      setupId,
       offerCode: formData.get("offerCode")?.toString() || "",
     });
 
@@ -96,13 +109,13 @@ export async function createCheckoutSessionAction(formData) {
     }
 
     if (error?.code === "MEMBERSHIP_OFFER_INVALID") {
-      redirectToBilling({ error: "offer_invalid", offerMessage: error.message });
+      checkoutError({ error: "offer_invalid", offerMessage: error.message });
     }
     if (error?.code === "BILLING_MUTATION_IN_PROGRESS") {
-      redirectToBilling({ error: "billing_change_in_progress" });
+      checkoutError({ error: "billing_change_in_progress" });
     }
     console.error("[billing] checkout session failed:", error);
-    redirectToBilling({ error: "checkout_unavailable" });
+    checkoutError({ error: "checkout_unavailable" });
   }
 }
 

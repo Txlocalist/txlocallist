@@ -197,17 +197,8 @@ function welcomeTemplate({ email, isOwner, siteUrl }) {
     <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#4a3a30;">
       Welcome to TX Localist! Your owner account is ready. The next step is creating your first listing so local customers can find you.
     </p>
-    <p style="margin:0 0 28px;text-align:center;">${btn(`${siteUrl}/dashboard/businesses/new`, "Create Your Listing →")}</p>
-    <p style="margin:0 0 8px;font-size:14px;color:#6A4A31;"><strong>What's included on a free listing:</strong></p>
-    <ul style="margin:0 0 20px;padding-left:20px;font-size:14px;color:#4a3a30;line-height:1.8;">
-      <li>Your business name in city + keyword results</li>
-      <li>1 photo</li>
-      <li>Description and category tags</li>
-    </ul>
-    <p style="margin:0;font-size:14px;color:#6A4A31;">
-      Ready to show contact info, your website, and more?
-      <a href="${siteUrl}/about#pricing" style="color:#4A9D9C;">View paid plans →</a>
-    </p>`;
+    <p style="margin:0 0 28px;text-align:center;">${btn(`${siteUrl}/dashboard/get-started`, "Create Your Listing →")}</p>
+    <p style="margin:0;font-size:14px;color:#6A4A31;">Save your business details, choose a membership if you need one, and submit your listing for review.</p>`;
 
   const userBody = `
     <h1 style="margin:0 0 12px;font-size:24px;font-weight:800;color:#2D241E;">Welcome to TX Localist!</h1>

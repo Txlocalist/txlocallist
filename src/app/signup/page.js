@@ -11,7 +11,7 @@ import { SignupForm } from "./SignupForm";
 
 export default async function SignupPage({ searchParams }) {
   const params = await searchParams;
-  const nextPath = getSafeNextPath(params?.next) ?? "";
+  const nextPath = getSafeNextPath(params?.next) || (params?.intent === "owner" ? "/dashboard/get-started" : "");
   const user = await getCurrentUser();
 
   if (user) {
@@ -39,8 +39,8 @@ export default async function SignupPage({ searchParams }) {
             </h2>
             <p className={styles.heroCopy}>
               {isOwner
-                ? "Create your account first, then unlock billing when you're ready to post listings and happenings."
-                : "Create an account to browse, save, and keep up with local Texas businesses."}
+                ? "Create your account, add your business details, and choose a membership when you’re ready."
+                : "Create an account to like businesses and save your favorites."}
             </p>
             <div className={styles.landscapeFrame}>
               <Image
@@ -67,14 +67,6 @@ export default async function SignupPage({ searchParams }) {
               Log in here
             </Link>
 
-            {isOwner ? (
-              <>
-                <p className={styles.authFootnote}>
-                  You can review plans from billing after signup, or visit{" "}
-                  <Link href="/about#pricing">pricing</Link> first.
-                </p>
-              </>
-            ) : null}
             <p className={styles.authFootnote}>
               By signing up you agree to our <Link href="/terms">terms of service</Link>.
             </p>

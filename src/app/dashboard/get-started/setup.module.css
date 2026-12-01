@@ -1,0 +1,8 @@
+.panel { margin: 0 auto; width: min(100%, 42rem); padding: clamp(18px, 4vw, 40px); background: var(--background-panel, #fff8ec); border: 2px solid var(--retro-brown); border-radius: 1rem; overflow-wrap: anywhere; }
+.panel h1 { font: 400 clamp(1.6rem, 4vw, 2.5rem)/1.2 var(--font-display), serif; margin: .5rem 0 1rem; }
+.panel p { margin: .75rem 0; }
+.panel a { text-decoration: underline; }
+.form, .form label { display: grid; gap: .35rem; }
+.form { gap: 1rem; }
+.form input, .form textarea, .form select { width: 100%; padding: .7rem; border: 1px solid var(--retro-brown); border-radius: .4rem; background: white; color: #2d241e; font: inherit; }
+.form button, .submit { background: var(--retro-red-ink, #913122); color: white; border: 0; border-radius: 2rem; padding: .8rem 1.3rem; font: inherit; font-weight: bold; cursor: pointer; }

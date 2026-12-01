@@ -12,6 +12,7 @@ import { LoginForm } from "./LoginForm";
 export default async function LoginPage({ searchParams }) {
   const params = await searchParams;
   const nextPath = getSafeNextPath(params?.next) ?? "";
+  const ownerIntent = nextPath.startsWith("/dashboard/get-started") || nextPath.startsWith("/listing-preview/");
   const user = await getCurrentUser();
 
   if (user) {
@@ -56,10 +57,10 @@ export default async function LoginPage({ searchParams }) {
               favorite? Add an event to the local calendar? Or add your business to the directory?
             </p>
             <Link
-              href={nextPath ? `/signup?next=${encodeURIComponent(nextPath)}` : "/signup"}
+              href={nextPath ? `/signup?${ownerIntent ? "intent=owner&" : ""}next=${encodeURIComponent(nextPath)}` : "/signup"}
               className={styles.authFooterLink}
             >
-              Create a User Account
+              {ownerIntent ? "Create a Business Owner Account" : "Create a User Account"}
             </Link>
           </div>
         </aside>
