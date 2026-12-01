@@ -57,6 +57,19 @@
 .galleryItem:first-child {
   grid-row: span 2;
 }
+.photoPrompt {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: .7rem;
+  background: #f4d39c;
+  color: var(--retro-brown);
+  font-weight: 650;
+  cursor: default;
+}
+.photoPrompt:nth-child(2) { background: #bbd6cc; }
+.photoPrompt:nth-child(3) { background: #edd1b9; }
+.photoPrompt svg { width: 1.45rem; height: 1.45rem; }
 .galleryGrid[data-count="1"] {
   grid-template-columns: 1fr;
   grid-template-rows: clamp(250px, 40vw, 500px);

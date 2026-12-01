@@ -20,15 +20,15 @@ export default function BusinessContactActions({
   businessName,
   preview = false,
 }) {
-  if (!phone && !website) return null;
+  if (!preview && !phone && !website) return null;
   return (
     <nav
       className={styles.contactActions}
       aria-label={`Contact ${businessName}`}
     >
-      {phone ? (
+      {phone || preview ? (
         <ContactLink preview={preview}
-          href={`tel:${phone.replace(/[^+\d,;*#]/g, "")}`}
+          href={phone ? `tel:${phone.replace(/[^+\d,;*#]/g, "")}` : undefined}
           className={styles.contactAction}
         >
           <span className={styles.contactIcon}>
@@ -36,12 +36,12 @@ export default function BusinessContactActions({
           </span>
           <span className={styles.contactCopy}>
             <strong>Give us a call</strong>
-            <span>{phone}</span>
+            <span>{phone || "Add your business phone"}</span>
           </span>
           <FaArrowRight className={styles.contactArrow} aria-hidden="true" />
         </ContactLink>
       ) : null}
-      {website ? (
+      {website || preview ? (
         <ContactLink preview={preview}
           href={website}
           className={styles.contactAction}
@@ -53,7 +53,7 @@ export default function BusinessContactActions({
           </span>
           <span className={styles.contactCopy}>
             <strong>Visit website</strong>
-            <span>{getDomain(website)}</span>
+            <span>{website ? getDomain(website) : "Link your website or online shop"}</span>
           </span>
           <FaArrowUpRightFromSquare
             className={styles.contactArrow}

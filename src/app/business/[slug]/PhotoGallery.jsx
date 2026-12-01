@@ -11,7 +11,7 @@ import {
 import { getBlobImageUrl } from "@/lib/blob";
 import styles from "./PhotoGallery.module.css";
 
-export default function PhotoGallery({ photos = [], businessName }) {
+export default function PhotoGallery({ photos = [], businessName, listingPreview = false }) {
   const [lightboxIndex, setLightboxIndex] = useState(null);
   const dialogRef = useRef(null);
   const triggerRef = useRef(null);
@@ -44,6 +44,16 @@ export default function PhotoGallery({ photos = [], businessName }) {
     setLightboxIndex(null);
   }
 
+  if (!photos.length && listingPreview) return <>
+    <div className={styles.galleryHeader}><h2 className={styles.galleryTitle}>Take a look around</h2></div>
+    <div className={styles.galleryGrid}>
+      {["Show your work", "Introduce your team", "Show your space"].map((prompt) => (
+        <div className={`${styles.galleryItem} ${styles.photoPrompt}`} key={prompt}>
+          <FaImages aria-hidden="true" /><span>{prompt}</span>
+        </div>
+      ))}
+    </div>
+  </>;
   if (!photos.length) return null;
 
   return (

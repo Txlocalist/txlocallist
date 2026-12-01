@@ -47,16 +47,20 @@ export function OfferTicket({ offer, preview = false, today }) {
   );
 }
 
-export default function BusinessOffers({ offers = [], today: initialToday }) {
+export default function BusinessOffers({ offers = [], today: initialToday, listingPreview = false }) {
   const today = useOfferDate(initialToday);
   const active = getActiveOffers(offers, today);
-  if (!active.length) return null;
+  if (!active.length && !listingPreview) return null;
   return (
     <section id="special-offers" className={styles.section} aria-labelledby="special-offers-title">
       <h2 id="special-offers-title">Coupons & Special Offers</h2>
-      <p className={styles.intro}>A little more to love about shopping local.</p>
+      {active.length > 0 && <p className={styles.intro}>A little more to love about shopping local.</p>}
       <div className={styles.grid}>
-        {active.map((offer, index) => <OfferTicket key={offer.id || index} offer={offer} />)}
+        {listingPreview && !active.length && <article className={styles.ticket}>
+          <div className={styles.ticketTop}><span><FaTicket aria-hidden="true" /> Your offer space</span></div>
+          <div className={styles.ticketBody}><h3>Give locals a reason to stop by</h3><p className={styles.description}>Feature a seasonal special or add a coupon code customers can bring to your business.</p></div>
+        </article>}
+        {active.map((offer, index) => <OfferTicket key={offer.id || index} offer={offer} preview={listingPreview} />)}
       </div>
     </section>
   );

@@ -16,7 +16,7 @@ export default function BusinessListing({ business, features, hoursRows = [], hi
   const slug = business.slug || "";
   const showContact = preview || features.SHOW_CONTACT;
   const showWebsite = preview || features.SHOW_WEBSITE;
-  const showSocials = !preview && features.SHOW_SOCIALS;
+  const showSocials = preview || features.SHOW_SOCIALS;
   const isPaid = !preview && !!(business.plan?.slug && business.plan.slug !== "free");
   const [heroPhoto] = business.photos;
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${business.address}, ${business.city.name}, TX`)}`;
@@ -149,11 +149,11 @@ export default function BusinessListing({ business, features, hoursRows = [], hi
         )}
 
         {/* PHOTO GALLERY */}
-        <BusinessOffers offers={business.offers} today={offerToday} />
+        <BusinessOffers offers={business.offers} today={offerToday} listingPreview={preview} />
 
-        {business.photos.length > 0 && (
+        {(business.photos.length > 0 || preview) && (
           <section className={styles.gallerySection} aria-label="Business photos">
-            <PhotoGallery photos={business.photos} businessName={business.name} />
+            <PhotoGallery photos={business.photos} businessName={business.name} listingPreview={preview} />
           </section>
         )}
 

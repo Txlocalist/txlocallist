@@ -111,6 +111,8 @@ export function formatBusinessTime(timeValue) {
   return `${hour12}:${minutes.toString().padStart(2, "0")} ${suffix}`;
 }
 
+export const UNLISTED_HOURS_LABEL = "Call for hours";
+
 export function formatBusinessHoursValue(entry) {
   if (entry?.isClosed) {
     return "Closed";
@@ -120,7 +122,7 @@ export function formatBusinessHoursValue(entry) {
     return `${formatBusinessTime(entry.openTime)} - ${formatBusinessTime(entry.closeTime)}`;
   }
 
-  return "Call for hours";
+  return UNLISTED_HOURS_LABEL;
 }
 
 export function getBusinessHoursDisplayRows(hours = []) {
