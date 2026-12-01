@@ -35,6 +35,9 @@ export const metadata = {
   title: "TX Local List",
   description:
     "TX Local List with secure signup, login, and a protected admin dashboard.",
+  verification: {
+    google: "SQdvozvqiE2QJAzkB9VqdZcVAy8iz_7QoqGvKs2AiK0",
+  },
   icons: {
     icon: [{ url: "/favicon.webp", type: "image/webp" }],
     shortcut: "/favicon.webp",
@@ -47,6 +50,14 @@ export default function RootLayout({ children }) {
       lang="en"
       className={`${spaceGrotesk.variable} ${geistMono.variable} ${shrikhand.variable} ${bungee.variable} ${ultra.variable}`}
     >
+      <head>
+        <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NT8MWJMK" />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: "window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date());",
+          }}
+        />
+      </head>
       <body suppressHydrationWarning={true}>
         <ListingNavigationTracker />
         {children}
